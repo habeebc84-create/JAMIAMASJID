@@ -8,9 +8,9 @@ The files are in `public/media/`, re-encoded with no EXIF/GPS metadata. The regi
 | Slot | File | Size | Photo | Credit shown | Permission |
 |---|---|---|---|---|---|
 | hero (Day) | exterior-day.jpg | 913×548 | Daytime exterior | Google Maps, June 2025 (owner's own photo) | **Granted** |
-| hero-night (Night) | gate-night.jpg | 844×638 | Gate at night | Supplied by the site owner | **Requested**: photographer's permission to be confirmed |
-| about-entrance | entrance-front.jpg | 844×637 | Illuminated front entrance | Supplied by the site owner | **Requested**: photographer's permission to be confirmed |
-| about-doorway | doorway-interior.jpg | 844×635 | Carved interior doorway | Supplied by the site owner | **Requested**: photographer's permission to be confirmed |
+| hero-night (Night) | gate-night.jpg | 844×638 | Gate at night | Supplied by the site owner | **Published at owner's request (1 Dec 2026)**; photographer credit still to add |
+| about-entrance | entrance-front.jpg | 844×637 | Illuminated front entrance | Supplied by the site owner | **Published at owner's request (1 Dec 2026)**; photographer credit still to add |
+| about-doorway | doorway-interior.jpg | 844×635 | Carved interior doorway | Supplied by the site owner | **Published at owner's request (1 Dec 2026)**; photographer credit still to add |
 
 ## Production safety net
 `src/lib/data/media.ts` (`bundledPhotoVisible`) handles the three "requested" photos:

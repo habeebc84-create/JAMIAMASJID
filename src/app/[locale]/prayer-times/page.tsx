@@ -1,6 +1,7 @@
 import { resolveLocale, pageMetadata } from "@/lib/page";
 import { getSiteData } from "@/lib/data/repository";
-import { addDays, DAILY_PRAYERS, istDateString, prayersForDate, timesForDate, to12h } from "@/lib/prayer";
+import { addDays, DAILY_PRAYERS, istDateString, prayersForDate, timesWithEstimates, to12h } from "@/lib/prayer";
+import { SITE } from "@/lib/site";
 import { PrayerBand } from "@/components/PrayerBand";
 import { PageShell, SectionHeading } from "@/components/Section";
 import { PrintButton } from "@/components/client/PrintButton";
@@ -16,9 +17,9 @@ export default async function PrayerTimesPage({ params }: PageProps<"/[locale]/p
   const today = istDateString(now);
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const fmt = new Intl.DateTimeFormat(htmlLang, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  const cell = (t: { adhan: string | null; jamaat: string | null }) =>
+  const cell = (t: { adhan: string | null; jamaat: string | null }, est = false) =>
     t.adhan || t.jamaat ? (
-      <span className="tabular-nums">{t.adhan ? to12h(t.adhan) : "—"} / <strong>{t.jamaat ? to12h(t.jamaat) : "—"}</strong></span>
+      <span className="tabular-nums">{est && <span className="text-ink-muted">~</span>}{t.adhan ? to12h(t.adhan) : "—"} / <strong>{t.jamaat ? to12h(t.jamaat) : "—"}</strong></span>
     ) : (
       <span className="text-ink-muted">{d.prayer.tbc}</span>
     );
@@ -35,7 +36,7 @@ export default async function PrayerTimesPage({ params }: PageProps<"/[locale]/p
           <h2 className="m-0 font-display text-3xl text-heading">{d.prayer.week}</h2>
           <PrintButton label={d.prayer.print} />
         </div>
-        <p className="text-sm text-ink-muted">{d.prayer.adhan} / {d.prayer.jamaat}</p>
+        <p className="text-sm text-ink-muted">{d.prayer.adhan} / {d.prayer.jamaat} · ~ {d.prayer.estimatedNote}</p>
         <div className="card mt-3 overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <caption className="sr-only">{d.prayer.week}</caption>
@@ -47,13 +48,13 @@ export default async function PrayerTimesPage({ params }: PageProps<"/[locale]/p
             </thead>
             <tbody>
               {days.map((day) => {
-                const { times } = timesForDate(data.schedules, data.overrides, day, now);
+                const { times, estimated } = timesWithEstimates(data.schedules, data.overrides, day, now, SITE.geo);
                 const order = prayersForDate(times, day);
                 return (
                   <tr key={day} className="border-b border-card-line last:border-0">
                     <th scope="row" className="p-3 text-start font-semibold">{fmt.format(new Date(`${day}T00:00:00Z`))}</th>
                     {order.map((p) => (
-                      <td key={p} className="p-3">{p === "jumuah" && <span className="block text-xs text-accent-text">{d.prayer.jumuah}</span>}{cell(times[p])}</td>
+                      <td key={p} className="p-3">{p === "jumuah" && <span className="block text-xs text-accent-text">{d.prayer.jumuah}</span>}{cell(times[p], p !== "jumuah" && estimated.includes(p))}</td>
                     ))}
                   </tr>
                 );

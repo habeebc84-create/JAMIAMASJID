@@ -6,8 +6,8 @@ type Labels = { today: string; now: string; next: string; in: string; noNext: st
 
 /** Live IST date/clock and countdown to the next CONFIRMED prayer. Renders nothing time-based until mounted (no hydration mismatch). */
 export function NextPrayer({
-  schedules, overrides, labels, htmlLang, compact = false,
-}: { schedules: PrayerSchedule[]; overrides: PrayerOverride[]; labels: Labels; htmlLang: string; compact?: boolean }) {
+  schedules, overrides, labels, htmlLang, compact = false, where,
+}: { where?: { lat: number; lng: number }; schedules: PrayerSchedule[]; overrides: PrayerOverride[]; labels: Labels; htmlLang: string; compact?: boolean }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- client clock starts after mount
@@ -21,7 +21,7 @@ export function NextPrayer({
   const fmtTime = (d: Date) =>
     new Intl.DateTimeFormat(htmlLang, { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", second: compact ? undefined : "2-digit" }).format(d);
 
-  const next = now ? getNextPrayer(now, schedules, overrides) : null;
+  const next = now ? getNextPrayer(now, schedules, overrides, 2, where) : null;
 
   return (
     <div className={`flex flex-wrap items-center gap-x-6 gap-y-1 ${compact ? "text-sm" : "text-[0.95rem]"}`}>

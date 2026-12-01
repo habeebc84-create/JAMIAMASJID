@@ -41,7 +41,7 @@
     "adhan": "Adhan",
     "jamaat": "Jamaat",
     "tbc": "Timings to be confirmed",
-    "awaiting": "Awaiting committee-confirmed timings.",
+    "approx": "Approx.", "estimatedNote": "Approximate start times, calculated for Devapatla (Karachi method, Hanafi Asr). Jamaat and Jumu'ah times will be added once the committee confirms them.", "awaiting": "Awaiting committee-confirmed timings.",
     "today": "Today",
     "now": "Time in Devapatla (IST)",
     "next": "Next prayer",

@@ -26,3 +26,11 @@ Anything below is shown as an empty state or "to be confirmed". Nothing here has
   - Untested: Supabase Auth sign-in, MFA enrolment/challenge, Auth admin calls (create user, ban, sign-out, password reset), Storage uploads and signed URLs, and the DB-backed login rate limiter.
 - **No real data.** Sample users in fixture mode (`superadmin`, `imam.sample`, `treasurer.sample`, `editor.sample`, `suspended.sample`) do not exist in any database. Fixture mode switches itself off whenever Supabase is configured or the app runs on Vercel (`src/lib/admin/fixtures.ts`).
 - **Finance starts empty.** There are no transactions, balances or reports. Nothing financial is seeded.
+
+## Estimated prayer times (added 1 Dec 2026 at the owner's request, "for now")
+Until the committee publishes a schedule in the admin, the site shows astronomically
+calculated START times (Karachi method, Fajr/Isha 18°, Hanafi Asr) for the masjid's
+coordinates, clearly labelled "Approx.". Jamaat and Jumu'ah are never estimated.
+The committee should confirm the method (Hanafi vs Shafi'i Asr) and publish real
+Adhan/Jamaat times, which automatically replace the estimates. The te/ur/ar wording of
+the "approximate" note needs fluent review.

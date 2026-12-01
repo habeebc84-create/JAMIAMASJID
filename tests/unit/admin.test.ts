@@ -225,7 +225,7 @@ describe("bundled photo production safety net", () => {
     const { bundledPhotoVisible } = await import("@/lib/data/media");
     const { MEDIA_REGISTER } = await import("@/lib/data/seed");
     const own = MEDIA_REGISTER.find((m) => m.id === "exterior-day")!;
-    const pending = MEDIA_REGISTER.find((m) => m.permission !== "granted")!;
+    const pending = { ...MEDIA_REGISTER.find((m) => m.id !== "exterior-day")!, permission: "requested" as const };
     expect(bundledPhotoVisible(own, "production").src).toBe("/media/exterior-day.jpg");
     expect(bundledPhotoVisible(pending, "production").src).toBeNull();
     expect(bundledPhotoVisible(pending, undefined).src).not.toBeNull();

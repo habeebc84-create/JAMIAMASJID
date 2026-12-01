@@ -9,6 +9,8 @@
  * skipped by the next-prayer calculation.
  */
 
+import { calcPrayerTimes } from "./prayer-calc";
+
 export const DAILY_PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
 export type DailyPrayer = (typeof DAILY_PRAYERS)[number];
 export type PrayerKey = DailyPrayer | "jumuah";
@@ -131,6 +133,32 @@ export function timesForDate(
   return { times, schedule };
 }
 
+export type Estimate = { lat: number; lng: number };
+
+/**
+ * Same as timesForDate, but any daily prayer with no committee time gets an
+ * astronomically ESTIMATED start time in `adhan`, flagged via `estimated`.
+ * Jamaat and Jumu'ah are never estimated.
+ */
+export function timesWithEstimates(
+  schedules: PrayerSchedule[],
+  overrides: PrayerOverride[],
+  date: string,
+  now: Date,
+  where: Estimate,
+): { times: PrayerTimes; schedule: PrayerSchedule | null; estimated: DailyPrayer[] } {
+  const res = timesForDate(schedules, overrides, date, now);
+  const calc = calcPrayerTimes(date, where.lat, where.lng);
+  const estimated: DailyPrayer[] = [];
+  for (const p of DAILY_PRAYERS) {
+    if (!res.times[p].adhan && !res.times[p].jamaat) {
+      res.times[p] = { adhan: calc[p], jamaat: null };
+      estimated.push(p);
+    }
+  }
+  return { ...res, estimated };
+}
+
 export type NextPrayer = {
   prayer: PrayerKey;
   kind: "jamaat" | "adhan";
@@ -157,11 +185,12 @@ export function getNextPrayer(
   schedules: PrayerSchedule[],
   overrides: PrayerOverride[],
   lookaheadDays = 2,
+  where?: Estimate,
 ): NextPrayer | null {
   const today = istDateString(now);
   for (let d = 0; d < lookaheadDays; d++) {
     const date = addDays(today, d);
-    const { times } = timesForDate(schedules, overrides, date, now);
+    const { times } = where ? timesWithEstimates(schedules, overrides, date, now, where) : timesForDate(schedules, overrides, date, now);
     for (const prayer of prayersForDate(times, date)) {
       const t = times[prayer];
       const time = t.jamaat ?? t.adhan;

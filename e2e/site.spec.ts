@@ -118,12 +118,13 @@ test("root redirects to a locale", async ({ page }) => {
   await expect(page).toHaveURL(/\/en$/);
 });
 
-test("prayer data honesty: no fabricated times, shows TBC", async ({ page }) => {
+test("prayer data honesty: estimates are labelled, Jamaat/Jumu'ah stay TBC", async ({ page }) => {
   await page.goto("/en/prayer-times");
-  await expect(page.getByText(/timings to be confirmed/i).first()).toBeVisible();
-  // timetable cells only (the live IST clock legitimately shows the current time)
-  const cells = (await page.locator("#prayers ul").innerText()) + (await page.locator("table").innerText());
-  expect(cells).not.toMatch(/\b\d{1,2}:\d{2}\s?(AM|PM)\b/i);
+  await expect(page.getByText(/approximate start times, calculated for Devapatla/i).first()).toBeVisible();
+  await expect(page.getByText(/timings to be confirmed/i).first()).toBeVisible(); // Jumu'ah
+  const band = await page.locator("#prayers ul").innerText();
+  expect(band).toMatch(/Approx\./);
+  expect(band).not.toMatch(/Jamaat/);
 });
 
 test("no rating, donate pending, no fake UPI", async ({ page }) => {

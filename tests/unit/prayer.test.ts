@@ -157,3 +157,33 @@ describe("formatting", () => {
     expect(to12h("12:00")).toBe("12:00 PM");
   });
 });
+
+import { calcPrayerTimes } from "@/lib/prayer-calc";
+import { timesWithEstimates, getNextPrayer as gnp } from "@/lib/prayer";
+
+describe("estimated prayer times (fallback until committee confirms)", () => {
+  const geo = { lat: 13.9134632, lng: 78.7607925 };
+  it("produces plausible Devapatla start times in order", () => {
+    const t = calcPrayerTimes("2026-12-01", geo.lat, geo.lng);
+    expect(t).toEqual({ fajr: "05:07", dhuhr: "12:05", asr: "16:09", maghrib: "17:46", isha: "19:00" });
+    const order = [t.fajr, t.dhuhr, t.asr, t.maghrib, t.isha];
+    expect([...order].sort()).toEqual(order);
+  });
+  it("estimates only adhan, never jamaat or jumu'ah, and flags them", () => {
+    const r = timesWithEstimates([], [], "2026-12-04", new Date("2026-12-01T00:00:00Z"), geo);
+    expect(r.estimated).toEqual(["fajr", "dhuhr", "asr", "maghrib", "isha"]);
+    expect(r.times.fajr.jamaat).toBeNull();
+    expect(r.times.jumuah).toEqual({ adhan: null, jamaat: null });
+  });
+  it("committee times win over estimates", () => {
+    const sched = [{ id: "s", label: "x", validFrom: null, validTo: null, isRamadan: false, status: "published" as const, publishAt: null, updatedAt: "", times: { fajr: { adhan: "05:00", jamaat: "05:20" }, dhuhr: { adhan: null, jamaat: null }, asr: { adhan: null, jamaat: null }, maghrib: { adhan: null, jamaat: null }, isha: { adhan: null, jamaat: null }, jumuah: { adhan: null, jamaat: null } } }];
+    const r = timesWithEstimates(sched, [], "2026-12-02", new Date("2026-12-01T00:00:00Z"), geo);
+    expect(r.times.fajr).toEqual({ adhan: "05:00", jamaat: "05:20" });
+    expect(r.estimated).not.toContain("fajr");
+  });
+  it("next prayer uses estimates only when asked", () => {
+    const now = new Date("2026-12-01T10:00:00Z"); // 15:30 IST
+    expect(gnp(now, [], [])).toBeNull();
+    expect(gnp(now, [], [], 2, geo)?.prayer).toBe("asr");
+  });
+});

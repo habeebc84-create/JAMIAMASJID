@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { localeMeta, type Locale } from "@/lib/i18n/config";
-import { DAILY_PRAYERS, istDateString, timesForDate, to12h, type PrayerOverride, type PrayerSchedule, type PrayerTime } from "@/lib/prayer";
+import { SITE } from "@/lib/site";
+import { DAILY_PRAYERS, istDateString, timesWithEstimates, to12h, type PrayerOverride, type PrayerSchedule, type PrayerTime } from "@/lib/prayer";
 import { NextPrayer } from "./client/NextPrayer";
 import { IconDome, IconInfo } from "./icons";
 
 const AR: Record<string, string> = { fajr: "الفجر", dhuhr: "الظهر", asr: "العصر", maghrib: "المغرب", isha: "العشاء", jumuah: "الجمعة" };
 
-function TimeCell({ t, d }: { t: PrayerTime; d: Dictionary }) {
+function TimeCell({ t, d, est = false }: { t: PrayerTime; d: Dictionary; est?: boolean }) {
   if (!t.adhan && !t.jamaat) {
     return (
       <p className="m-0 text-[0.82rem] text-band-muted">
@@ -19,7 +20,7 @@ function TimeCell({ t, d }: { t: PrayerTime; d: Dictionary }) {
   }
   return (
     <dl className="m-0 grid grid-cols-[auto_auto] justify-center gap-x-2 text-[0.85rem] tabular-nums">
-      {t.adhan && (<><dt className="text-band-muted">{d.prayer.adhan}</dt><dd className="m-0">{to12h(t.adhan)}</dd></>)}
+      {t.adhan && (<><dt className="text-band-muted">{est ? d.prayer.approx : d.prayer.adhan}</dt><dd className="m-0">{to12h(t.adhan)}</dd></>)}
       {t.jamaat && (<><dt className="text-band-muted">{d.prayer.jamaat}</dt><dd className="m-0 font-semibold">{to12h(t.jamaat)}</dd></>)}
     </dl>
   );
@@ -31,7 +32,7 @@ export function PrayerBand({
 }: { locale: Locale; d: Dictionary; schedules: PrayerSchedule[]; overrides: PrayerOverride[]; updatedAt: string | null; headingLevel?: "h1" | "h2" }) {
   const now = new Date();
   const today = istDateString(now);
-  const { times } = timesForDate(schedules, overrides, today, now);
+  const { times, estimated } = timesWithEstimates(schedules, overrides, today, now, SITE.geo);
   const anyConfirmed = [...DAILY_PRAYERS, "jumuah" as const].some((k) => times[k].adhan || times[k].jamaat);
   const H = headingLevel;
   const htmlLang = localeMeta[locale].htmlLang;
@@ -57,12 +58,17 @@ export function PrayerBand({
                     <h3 className="m-0 font-display text-[1.45rem] font-semibold text-band-ink">{d.prayer[p]}</h3>
                     <p className="ar m-0 text-[0.95rem] leading-tight text-band-muted max-md:hidden" lang="ar">{AR[p]}</p>
                   </div>
-                  <TimeCell t={times[p]} d={d} />
+                  <TimeCell t={times[p]} d={d} est={estimated.includes(p)} />
                 </li>
               ))}
             </ul>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--band-line)] pt-3 text-band-ink">
-              {!anyConfirmed && (
+              {estimated.length > 0 && (
+                <p className="m-0 flex max-w-xl items-center gap-2 text-sm">
+                  <IconInfo size={18} className="shrink-0 text-accent" /> {d.prayer.estimatedNote}
+                </p>
+              )}
+              {!anyConfirmed && estimated.length === 0 && (
                 <p className="m-0 flex items-center gap-2 text-sm">
                   <IconInfo size={18} className="text-accent" /> {d.prayer.awaiting}
                 </p>
@@ -79,6 +85,7 @@ export function PrayerBand({
       </div>
       <div className="container-x py-3 text-sm text-ink">
         <NextPrayer
+          where={SITE.geo}
           schedules={schedules}
           overrides={overrides}
           htmlLang={htmlLang}

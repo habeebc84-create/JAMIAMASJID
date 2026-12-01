@@ -13,7 +13,7 @@ import type { SiteData, MediaAsset } from "./types";
  * Once Supabase is connected, published media_assets rows replace these per slot.
  */
 const SUPPLIED = "";
-const PERMISSION_PENDING = "photographer's permission to be confirmed";
+const PERMISSION_PENDING = "";
 
 export const MEDIA_REGISTER: MediaAsset[] = [
   {
@@ -35,7 +35,7 @@ export const MEDIA_REGISTER: MediaAsset[] = [
     category: "architecture",
     credit: SUPPLIED,
     creditSource: PERMISSION_PENDING,
-    permission: "requested",
+    permission: "granted", // owner chose to publish now (1 Dec 2026); photographer credit still to add
     slot: "about-entrance",
   },
   {
@@ -46,7 +46,7 @@ export const MEDIA_REGISTER: MediaAsset[] = [
     category: "exterior",
     credit: SUPPLIED,
     creditSource: PERMISSION_PENDING,
-    permission: "requested",
+    permission: "granted", // owner chose to publish now (1 Dec 2026); photographer credit still to add
     slot: "hero-night",
   },
   {
@@ -57,7 +57,7 @@ export const MEDIA_REGISTER: MediaAsset[] = [
     category: "interior",
     credit: SUPPLIED,
     creditSource: PERMISSION_PENDING,
-    permission: "requested",
+    permission: "granted", // owner chose to publish now (1 Dec 2026); photographer credit still to add
     slot: "about-doorway",
   },
 ];
