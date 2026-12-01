@@ -77,7 +77,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
                   )}
                   <figcaption className="mt-2 text-sm">
                     <strong className="block font-semibold text-heading">{item.caption}</strong>
-                    <span className="text-ink-muted">{labels.credit}: {item.credit} · {item.creditSource}</span>
+                    <span className="text-ink-muted">{[item.credit ? `${labels.credit}: ${item.credit}` : "", item.creditSource].filter(Boolean).join(" · ")}</span>
                   </figcaption>
                 </figure>
               </li>
@@ -105,7 +105,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
             <Image src={current.src} alt={current.alt} width={current.width ?? 1600} height={current.height ?? 1200} sizes="94vw" className="max-h-[68vh] w-full rounded-lg object-contain" />
             <div className="mt-3 flex items-center justify-between gap-3 text-sm">
               <button type="button" className="btn btn-outline btn-sm" onClick={() => show((index ?? 0) - 1)}>{labels.prev}</button>
-              <span className="text-ink-muted">{(index ?? 0) + 1} {labels.of} {photos.length} · {labels.credit}: {current.credit}</span>
+              <span className="text-ink-muted">{(index ?? 0) + 1} {labels.of} {photos.length}{current.credit ? ` · ${labels.credit}: ${current.credit}` : ""}</span>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => show((index ?? 0) + 1)}>{labels.next}</button>
             </div>
           </>

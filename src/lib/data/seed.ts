@@ -7,12 +7,12 @@ import type { SiteData, MediaAsset } from "./types";
  */
 
 /**
- * Photo register. Real photos of Jamia Masjid, Devapatla, supplied by Habeeb C on 1 Dec 2026
+ * Photo register. Real photos of Jamia Masjid, Devapatla, supplied by the site owner on 1 Dec 2026
  * (files in public/media/, metadata stripped). Credits and permission state are in
  * docs/PHOTO-CREDITS.md. Do NOT point these at Google Maps URLs, stock photos or AI images.
  * Once Supabase is connected, published media_assets rows replace these per slot.
  */
-const SUPPLIED = "Supplied by Habeeb C";
+const SUPPLIED = "";
 const PERMISSION_PENDING = "photographer's permission to be confirmed";
 
 export const MEDIA_REGISTER: MediaAsset[] = [
@@ -22,7 +22,7 @@ export const MEDIA_REGISTER: MediaAsset[] = [
     alt: "Jamia Masjid in daylight: a pale-green building with arched windows, a white decorative parapet and two tall white minarets, seen across the paved courtyard under a cloudy sky.",
     caption: "Daytime exterior",
     category: "exterior",
-    credit: "Habeeb C",
+    credit: "",
     creditSource: "Google Maps, June 2025",
     permission: "granted",
     slot: "hero",

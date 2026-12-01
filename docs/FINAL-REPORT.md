@@ -4,7 +4,7 @@ Date: 1 Dec 2026 (IST). **Nothing in this round has been pushed or deployed.** T
 
 ## What was done
 ### A. Real photos
-- Four photos supplied by Habeeb are in `public/media/`. They were re-encoded with no EXIF/GPS.
+- Four photos supplied by the site owner are in `public/media/`. They were re-encoded with no EXIF/GPS.
 - They are used in the hero (Day = his own exterior photo, Night = gate at night) and on the About page (entrance, doorway).
 - Each photo has written alt text and a credit + permission register (`MEDIA_REGISTER`, docs/PHOTO-CREDITS.md).
 - The credits printed in the mockups are **not** reproduced. A unit test fails if that name ever appears.
@@ -120,7 +120,7 @@ Skipped on purpose:
 - photo_video_editing: never used for websites.
 
 
-## What Habeeb must supply or do
+## What the site owner must supply or do
 1. Photographer permission (and the exact credit name) for the gate-night, front-entrance and interior-doorway photos.
 2. Committee-approved daily prayer + Jamaat times and Jumu'ah time. Ramadan times when relevant.
 3. A Supabase project and the steps in docs/SETUP.md:

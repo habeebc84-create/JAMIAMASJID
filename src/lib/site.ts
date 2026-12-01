@@ -1,5 +1,5 @@
 /**
- * VERIFIED facts only (supplied by Habeeb, 1 Dec 2026). Do not add anything here
+ * VERIFIED facts only (supplied by the site owner, 1 Dec 2026). Do not add anything here
  * that the masjid committee has not confirmed. Unconfirmed details live in the
  * database as drafts and stay unpublished until approved.
  */

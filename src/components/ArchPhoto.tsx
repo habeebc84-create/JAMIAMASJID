@@ -34,7 +34,7 @@ export function Credit({ asset, className = "" }: { asset: MediaAsset | undefine
   if (!asset) return null;
   return (
     <p className={`m-0 text-center text-[0.8rem] italic text-ink-muted ${className}`}>
-      {asset.caption}: {asset.credit}{asset.creditSource ? ` • ${asset.creditSource.replace(/ contribution.*/, "")}` : ""}
+      {[asset.caption, [asset.credit, asset.creditSource?.replace(/ contribution.*/, "")].filter(Boolean).join(" • ")].filter(Boolean).join(": ")}
     </p>
   );
 }

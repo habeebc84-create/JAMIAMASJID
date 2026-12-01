@@ -1,16 +1,16 @@
 # Photo credits & permissions register
 
-Real photos of Jamia Masjid, Devapatla. Habeeb C supplied all four on 1 Dec 2026.
+Real photos of Jamia Masjid, Devapatla. The site owner supplied all four on 1 Dec 2026.
 The files are in `public/media/`, re-encoded with no EXIF/GPS metadata. The register in code is `MEDIA_REGISTER` in `src/lib/data/seed.ts`.
 
 **Rule from the owner's spec:** use approved original photos for production, and do not reproduce credits shown in the design mockups. Credits printed in the mockups are not used anywhere in this project.
 
 | Slot | File | Size | Photo | Credit shown | Permission |
 |---|---|---|---|---|---|
-| hero (Day) | exterior-day.jpg | 913×548 | Daytime exterior | Habeeb C • Google Maps, June 2025 | **Granted** (Habeeb's own photo) |
-| hero-night (Night) | gate-night.jpg | 844×638 | Gate at night | Supplied by Habeeb C | **Requested**: photographer's permission to be confirmed |
-| about-entrance | entrance-front.jpg | 844×637 | Illuminated front entrance | Supplied by Habeeb C | **Requested**: photographer's permission to be confirmed |
-| about-doorway | doorway-interior.jpg | 844×635 | Carved interior doorway | Supplied by Habeeb C | **Requested**: photographer's permission to be confirmed |
+| hero (Day) | exterior-day.jpg | 913×548 | Daytime exterior | Google Maps, June 2025 (owner's own photo) | **Granted** |
+| hero-night (Night) | gate-night.jpg | 844×638 | Gate at night | Supplied by the site owner | **Requested**: photographer's permission to be confirmed |
+| about-entrance | entrance-front.jpg | 844×637 | Illuminated front entrance | Supplied by the site owner | **Requested**: photographer's permission to be confirmed |
+| about-doorway | doorway-interior.jpg | 844×635 | Carved interior doorway | Supplied by the site owner | **Requested**: photographer's permission to be confirmed |
 
 ## Production safety net
 `src/lib/data/media.ts` (`bundledPhotoVisible`) handles the three "requested" photos:

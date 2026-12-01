@@ -4,7 +4,7 @@
  *
  *   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co \
  *   SUPABASE_SERVICE_ROLE_KEY=...   (Project Settings → API → service_role; keep it secret) \
- *   JM_SUPER_ADMIN_USERNAME=habeeb JM_SUPER_ADMIN_NAME="Full Name" \
+ *   JM_SUPER_ADMIN_USERNAME=admin JM_SUPER_ADMIN_NAME="Full Name" \
  *   node scripts/provision-super-admin.mjs
  *
  * The temporary password is typed at a hidden prompt (or JM_SUPER_ADMIN_PASSWORD for CI).

@@ -1,6 +1,6 @@
 # Setup: connecting a real Supabase project
 
-None of these steps has been carried out yet. They are for the owner (Habeeb) to do himself, because they involve his accounts and secrets.
+None of these steps has been carried out yet. They are for the site owner to do himself, because they involve his accounts and secrets.
 
 ## 1. Project
 - Create a Supabase project.
