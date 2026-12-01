@@ -1,49 +1,41 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getAdminContext } from "@/lib/admin/context";
-import { canRead, ROLE_LABELS } from "@/lib/rbac";
+import { getAdmin } from "@/lib/admin/context";
+import { accountGate, DESIGNATION_LABELS, visibleRoutes } from "@/lib/permissions";
 import { NotConfigured } from "../NotConfigured";
 import { signOut } from "../login/actions";
-import { ADMIN_NAV } from "./nav";
-import { ThemeToggle } from "@/components/client/ThemeToggle";
+import { AdminShell } from "./AdminShell";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Dashboard shell. It gates the ACCOUNT (signed in, active, password changed, MFA,
+ * session not revoked). Every page then checks its own route permission with
+ * requirePage(), and every server action / export route checks its exact
+ * permission again — the layout is never the only check.
+ */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await getAdminContext();
+  const ctx = await getAdmin();
   if (ctx === "not-configured") return <NotConfigured />;
-  if (ctx === "signed-out") redirect("/admin/login");
-  if (ctx === "no-role")
-    return (
-      <main className="container-x max-w-xl py-16">
-        <h1 className="font-display text-4xl text-heading">No role assigned</h1>
-        <p className="text-ink-muted">Your account exists but has no admin role yet. Ask the super administrator to assign one.</p>
-        <form action={signOut}><button className="btn btn-outline btn-sm" type="submit">Sign out</button></form>
-      </main>
-    );
+  if (ctx === "signed-out" || ctx === "no-profile") redirect("/admin/login");
+  const gate = accountGate(ctx.id);
+  if (gate === "change-password") redirect("/admin/login/change-password");
+  if (gate === "mfa") redirect("/admin/login/mfa");
+  if (gate !== "ok") redirect(`/admin/login?reason=${gate}`);
 
-  const nav = ADMIN_NAV.filter((n) => canRead(ctx.roles, n.key));
+  const { data: notes } = await ctx.db
+    .from("notifications").select("id, title, link, created_at").eq("user_id", ctx.id.userId).is("read_at", null)
+    .order("created_at", { ascending: false }).limit(6);
+
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[250px_1fr]">
-      <a href="#admin-main" className="skip-link">Skip to content</a>
-      <aside className="border-e border-line bg-surface p-4">
-        <p className="eyebrow m-0">Jamia Masjid</p>
-        <p className="m-0 font-display text-2xl text-heading">Admin</p>
-        <p className="m-0 mt-1 break-all text-xs text-ink-muted">{ctx.email}</p>
-        <p className="m-0 text-xs text-ink-muted">{ctx.roles.map((r) => ROLE_LABELS[r]).join(", ")}</p>
-        <nav aria-label="Admin" className="mt-4">
-          <ul className="grid gap-1 max-lg:grid-cols-2">
-            {nav.map((n) => (
-              <li key={n.key}><Link href={n.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-bg-soft">{n.label}</Link></li>
-            ))}
-          </ul>
-        </nav>
-        <div className="mt-4 flex items-center gap-2">
-          <ThemeToggle labels={{ day: "Day", night: "Night", switchToDay: "Switch to Day theme", switchToNight: "Switch to Night theme", label: "Theme" }} />
-          <form action={signOut}><button className="btn btn-outline btn-sm" type="submit">Sign out</button></form>
-        </div>
-      </aside>
-      <main id="admin-main" className="min-w-0 p-5 lg:p-8">{children}</main>
-    </div>
+    <AdminShell
+      nav={visibleRoutes(ctx.id).map(({ path, label, group }) => ({ path, label, group }))}
+      user={{ fullName: ctx.id.fullName, username: ctx.id.username, designation: ctx.id.designation ? DESIGNATION_LABELS[ctx.id.designation] : "—" }}
+      unread={ctx.unread}
+      notes={(notes ?? []) as { id: number; title: string; link: string | null; created_at: string }[]}
+      fixture={ctx.mode === "fixture"}
+      signOut={signOut}
+    >
+      {children}
+    </AdminShell>
   );
 }

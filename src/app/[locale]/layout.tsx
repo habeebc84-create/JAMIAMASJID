@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
 }
 
 // Pre-paint theme: saved choice, else the device preference. Avoids a flash of the wrong theme.
-const themeScript = `(function(){try{var t=localStorage.getItem('jm-theme');if(t!=='day'&&t!=='night'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='night'?'#0a2c24':'#f7f4eb')}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem('jm-theme');if(t!=='day'&&t!=='night'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'}document.documentElement.dataset.theme=t;document.documentElement.dataset.js='1';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='night'?'#0a2c24':'#f7f4eb')}catch(e){}})();`;
 
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
   const { locale: raw } = await params;

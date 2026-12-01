@@ -2,54 +2,140 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireModule } from "@/lib/admin/context";
-import { detectImageType, MAX_UPLOAD_BYTES } from "@/lib/admin/image";
-import type { ActionState } from "../actions";
+import { dbError, FIXTURE_REFUSAL, NOT_PERMITTED, requireAction, type ActionState } from "@/lib/admin/context";
+import { uuidSchema } from "@/lib/admin/modules";
+import { detectImageType, imageSize, MAX_UPLOAD_BYTES } from "@/lib/admin/image";
+import { can } from "@/lib/permissions";
+
+/**
+ * Photo management. Uploads go to the PRIVATE "media" bucket; the public site only
+ * gets signed URLs for rows that are published, and the database refuses to
+ * publish a photo until the photographer's permission is recorded as granted
+ * (by someone with Gallery → Approve). Files are checked by their magic bytes,
+ * not their name or browser-supplied type; SVG and other scriptable formats are refused.
+ */
+const CATEGORIES = ["exterior", "interior", "architecture", "community", "ramadan", "eid"] as const;
+const SLOTS = ["", "hero", "hero-night", "about-entrance", "about-doorway", "gallery"] as const;
+const PERMS = ["required", "requested", "granted"] as const;
 
 const meta = z.object({
-  alt_text: z.string().trim().min(5, "Alt text must describe the photo (5+ characters)").max(300),
-  caption: z.string().trim().max(200).nullable(),
-  category: z.enum(["exterior", "interior", "architecture", "community", "ramadan", "eid"]),
-  slot: z.enum(["hero", "hero-night", "about-entrance", "about-doorway", "gallery"]).nullable(),
-  credit: z.string().trim().min(2, "Photo credit is required").max(120),
-  credit_source: z.string().trim().max(120).nullable(),
-  permission_status: z.enum(["granted", "requested", "required"]),
-  permission_note: z.string().trim().max(300).nullable(),
+  alt_text: z.string().trim().min(5, "Describe the photo for screen-reader users (5+ characters)").max(300),
+  caption: z.string().trim().max(200),
+  category: z.enum(CATEGORIES),
+  slot: z.enum(SLOTS),
+  sort_order: z.coerce.number().int().min(0).max(9999),
+  credit: z.string().trim().min(2, "Who took the photo? (exact name — never copy credits from mockups)").max(160),
+  credit_source: z.string().trim().max(160),
+  permission_status: z.enum(PERMS),
+  permission_note: z.string().trim().max(500),
 });
+const pick = (f: FormData) => Object.fromEntries(Object.keys(meta.shape).map((k) => [k, String(f.get(k) ?? "")]));
+const issues = (e: z.ZodError): ActionState => {
+  const fieldErrors: Record<string, string> = {};
+  for (const i of e.issues) fieldErrors[String(i.path[0])] ??= i.message;
+  return { error: "Please fix the highlighted fields.", fieldErrors };
+};
 
-export async function uploadMedia(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const ctx = await requireModule("gallery", "write");
-  const s = (k: string) => (typeof form.get(k) === "string" && String(form.get(k)).trim() ? String(form.get(k)).trim() : null);
-  const parsed = meta.safeParse({
-    alt_text: s("alt_text") ?? "", caption: s("caption"), category: s("category"), slot: s("slot"),
-    credit: s("credit") ?? "", credit_source: s("credit_source"), permission_status: s("permission_status"), permission_note: s("permission_note"),
-  });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid details" };
-
+export async function uploadPhoto(_p: ActionState, form: FormData): Promise<ActionState> {
+  const ctx = await requireAction("gallery", "create");
+  if (!ctx) return NOT_PERMITTED;
+  const m = meta.safeParse(pick(form));
+  if (!m.success) return issues(m.error);
+  if (m.data.permission_status === "granted" && !can(ctx.id, "gallery", "approve")) return { error: "Only someone with Gallery → Approve can record that permission was granted.", fieldErrors: { permission_status: "Needs approval permission" } };
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Choose an image file." };
-  if (file.size > MAX_UPLOAD_BYTES) return { error: "Images must be 5 MB or smaller." };
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a photo.", fieldErrors: { file: "Required" } };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: "The photo is larger than 5 MB.", fieldErrors: { file: "Max 5 MB" } };
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const type = detectImageType(bytes); // trust the bytes, not the browser-supplied type or extension
-  if (!type) return { error: "Only JPEG, PNG, WebP or AVIF images are allowed." };
-
-  const path = `${new Date().getFullYear()}/${randomUUID()}.${type.ext}`;
-  const up = await ctx.supabase.storage.from("media").upload(path, bytes, { contentType: type.mime, upsert: false, cacheControl: "31536000" });
-  if (up.error) return { error: "Upload failed. You may not have permission." };
-  const ins = await ctx.supabase.from("media_assets").insert({ ...parsed.data, storage_path: path, mime_type: type.mime, byte_size: file.size, status: "draft" });
-  if (ins.error) {
-    await ctx.supabase.storage.from("media").remove([path]);
-    return { error: "Could not save the photo details." };
+  const type = detectImageType(bytes);
+  if (!type) return { error: "Only JPG, PNG, WebP or AVIF photos are accepted.", fieldErrors: { file: "Not a supported image" } };
+  const size = imageSize(bytes);
+  if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
+  const path = `${m.data.category}/${randomUUID()}.${type.ext}`;
+  const up = await ctx.db.storage.from("media").upload(path, bytes, { contentType: type.mime, upsert: false });
+  if (up.error) return { error: "Upload failed. Check your Gallery → Create permission." };
+  const { error } = await ctx.db.from("media_assets").insert({
+    storage_path: path, mime_type: type.mime, byte_size: file.size, width: size?.width ?? null, height: size?.height ?? null,
+    alt_text: m.data.alt_text, caption: m.data.caption || null, category: m.data.category, slot: m.data.slot || null,
+    sort_order: m.data.sort_order, credit: m.data.credit, credit_source: m.data.credit_source || null,
+    permission_status: m.data.permission_status, permission_note: m.data.permission_note || null, status: "draft",
+  });
+  if (error) {
+    await ctx.db.storage.from("media").remove([path]);
+    return dbError(error.message);
   }
   revalidatePath("/admin/gallery");
-  return { ok: "Uploaded as a draft. Publish it only once permission is granted." };
+  return { ok: "Uploaded as a draft. Publish it once the photographer's permission is recorded." };
 }
 
-export async function setMediaStatus(form: FormData) {
-  const ctx = await requireModule("gallery", "write");
-  const id = z.uuid().parse(form.get("id"));
-  const status = z.enum(["draft", "published"]).parse(form.get("status"));
-  // DB check: a photo cannot be published unless permission_status = 'granted'.
-  await ctx.supabase.from("media_assets").update({ status }).eq("id", id);
+export async function updatePhoto(_p: ActionState, form: FormData): Promise<ActionState> {
+  const ctx = await requireAction("gallery", "edit");
+  if (!ctx) return NOT_PERMITTED;
+  const id = uuidSchema.safeParse(form.get("id"));
+  const m = meta.safeParse(pick(form));
+  if (!id.success) return { error: "Invalid photo." };
+  if (!m.success) return issues(m.error);
+  if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
+  const { error } = await ctx.db.from("media_assets").update({
+    alt_text: m.data.alt_text, caption: m.data.caption || null, category: m.data.category, slot: m.data.slot || null,
+    sort_order: m.data.sort_order, credit: m.data.credit, credit_source: m.data.credit_source || null,
+    permission_status: m.data.permission_status, permission_note: m.data.permission_note || null,
+  }).eq("id", id.data);
+  if (error) return dbError(error.message);
+  revalidatePath("/admin/gallery");
   revalidatePath("/", "layout");
+  return { ok: "Saved." };
+}
+
+export async function setPhotoStatus(_p: ActionState, form: FormData): Promise<ActionState> {
+  const ctx = await requireAction("gallery", "publish");
+  if (!ctx) return NOT_PERMITTED;
+  const id = uuidSchema.safeParse(form.get("id"));
+  const status = z.enum(["draft", "published"]).safeParse(form.get("status"));
+  if (!id.success || !status.success) return { error: "Invalid request." };
+  if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
+  const { error } = await ctx.db.from("media_assets").update({ status: status.data }).eq("id", id.data);
+  if (error) return dbError(error.message);
+  revalidatePath("/admin/gallery");
+  revalidatePath("/", "layout");
+  return { ok: status.data === "published" ? "Published on the website." : "Moved back to draft." };
+}
+
+export async function movePhoto(_p: ActionState, form: FormData): Promise<ActionState> {
+  const ctx = await requireAction("gallery", "edit");
+  if (!ctx) return NOT_PERMITTED;
+  const id = uuidSchema.safeParse(form.get("id"));
+  const dir = z.enum(["up", "down"]).safeParse(form.get("dir"));
+  if (!id.success || !dir.success) return { error: "Invalid request." };
+  if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
+  const { data } = await ctx.db.from("media_assets").select("id, sort_order, created_at").order("sort_order").order("created_at").limit(500);
+  const list = (data ?? []) as { id: string; sort_order: number }[];
+  const i = list.findIndex((x) => x.id === id.data);
+  const j = dir.data === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= list.length) return {};
+  [list[i], list[j]] = [list[j], list[i]];
+  // renumber in steps of 10 so the order is always unambiguous
+  for (const [n, row] of list.entries()) {
+    if (row.sort_order !== n * 10) {
+      const { error } = await ctx.db.from("media_assets").update({ sort_order: n * 10 }).eq("id", row.id);
+      if (error) return dbError(error.message);
+    }
+  }
+  revalidatePath("/admin/gallery");
+  revalidatePath("/", "layout");
+  return { ok: "Order updated." };
+}
+
+export async function deletePhoto(_p: ActionState, form: FormData): Promise<ActionState> {
+  const ctx = await requireAction("gallery", "delete");
+  if (!ctx) return NOT_PERMITTED;
+  const id = uuidSchema.safeParse(form.get("id"));
+  if (!id.success) return { error: "Invalid photo." };
+  if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
+  const { data } = await ctx.db.from("media_assets").select("storage_path").eq("id", id.data).maybeSingle();
+  const { error } = await ctx.db.from("media_assets").delete().eq("id", id.data);
+  if (error) return dbError(error.message);
+  if (data?.storage_path) await ctx.db.storage.from("media").remove([String(data.storage_path)]);
+  revalidatePath("/admin/gallery");
+  revalidatePath("/", "layout");
+  return { ok: "Deleted." };
 }

@@ -171,8 +171,9 @@ html[data-theme="day"] .btn-pending { border-color: var(--emerald); }
 .pattern-fade-left::before { --pattern-mask: linear-gradient(90deg, #000 0%, transparent 35%); }
 .pattern-fade-right::before { --pattern-mask: linear-gradient(270deg, #000 0%, transparent 35%); }
 .pattern-sides::before { --pattern-mask: linear-gradient(90deg, #000 0%, transparent 18%, transparent 82%, #000 100%); }
-.pattern-drift::before { animation: pattern-drift 160s linear infinite; }
-@keyframes pattern-drift { to { background-position: 640px 320px; } }
+/* a short settle on load instead of an endless drift: automatic motion stops within 5 s (WCAG 2.2.2) */
+.pattern-drift::before { animation: pattern-drift 4.5s cubic-bezier(.2,.7,.2,1) 1 both; }
+@keyframes pattern-drift { from { background-position: 40px 20px; } to { background-position: 0 0; } }
 
 /* ---------- header ---------- */
 .site-header { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: saturate(140%) blur(8px); border-bottom: 1px solid var(--line); transition: background-color .45s; }
@@ -232,19 +233,25 @@ html[data-theme="day"] .night-only { display: none !important; }
 html[data-theme="night"] .day-only { display: none !important; }
 
 /* ---------- motion (all disabled under reduced motion) ---------- */
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
-.reveal.is-visible { opacity: 1; transform: none; }
+/* hidden start state only once the inline head script has run (data-js), so the page is fully readable with JS off (playbook §7) */
+html[data-js] .reveal { opacity: 0; transform: translateY(14px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+html[data-js] .reveal.is-visible { opacity: 1; transform: none; }
 .reveal-delay-1 { transition-delay: .08s; } .reveal-delay-2 { transition-delay: .16s; } .reveal-delay-3 { transition-delay: .24s; }
 .arch-reveal { animation: arch-reveal 1.2s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes arch-reveal { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
-.lantern { transform-origin: 50% 0; animation: lantern-sway 7s ease-in-out infinite; }
+/* starts partly open so the hero photo paints immediately (no LCP delay) */
+@keyframes arch-reveal { from { clip-path: inset(22% 0 0 0); opacity: .55; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+/* subtle parallax on the real photos: JS sets --py (px, clamped ±14); disabled for reduced motion */
+.parallax img { transform: translate3d(0, calc(var(--py, 0) * 1px), 0) scale(1.08); will-change: transform; }
+/* automatic motion stops within 5 s (WCAG 2.2.2 Pause, Stop, Hide; playbook §7) */
+.lantern { transform-origin: 50% 0; animation: lantern-sway 2.4s ease-in-out 2; }
 @keyframes lantern-sway { 0%,100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
-.lantern-glow { animation: lantern-glow 4.5s ease-in-out infinite; }
+.lantern-glow { animation: lantern-glow 2.4s ease-in-out 2; }
 @keyframes lantern-glow { 0%,100% { opacity: .7; } 50% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .reveal { opacity: 1; transform: none; }
+  html[data-js] .reveal { opacity: 1; transform: none; }
+  .parallax img { transform: none !important; will-change: auto; }
 }
 
 /* ---------- mobile bottom nav ---------- */
@@ -280,3 +287,38 @@ html[data-theme="night"] .bottom-nav { background: #071a15; border-top-color: rg
   textarea.field { min-height: 7rem; }
   .admin-table th, .admin-table td { padding: 0.6rem 0.75rem; text-align: start; border-bottom: 1px solid var(--card-line); vertical-align: top; }
 }
+
+/* ---------------- Admin dashboard palette (spec: #093D32 #F7F4EB #C5A46D #10251F #FFFFFF) ----------------
+   Scoped to .admin-shell so the public site is untouched. */
+html[data-theme="day"] .admin-shell {
+  --bg: #f7f4eb; --bg-soft: #efe9da; --surface: #ffffff; --surface-2: #f7f4eb;
+  --ink: #10251f; --ink-muted: #3f544d; --heading: #093d32;
+  --brand: #093d32; --on-brand: #ffffff; --accent: #c5a46d; --accent-text: #7a5a1e;
+  --line: #ddd4bf; --line-strong: #b9a77f; --card: #ffffff; --card-line: #e4dcc8;
+}
+html[data-theme="night"] .admin-shell {
+  --bg: #10251f; --bg-soft: #0b1c17; --surface: #0b1c17; --surface-2: #163229;
+  --ink: #f7f4eb; --ink-muted: #c9c3b3; --heading: #f7f4eb;
+  --brand: #c5a46d; --on-brand: #10251f; --accent: #c5a46d; --accent-text: #e2c995;
+  --line: #24453b; --line-strong: #3b6457; --card: #133029; --card-line: #24453b;
+}
+.admin-side { background: #093d32; color: #f7f4eb; }
+.admin-side a { color: #f7f4eb; }
+.admin-side a[aria-current="page"] { background: rgba(197, 164, 109, 0.22); box-shadow: inset 3px 0 0 #c5a46d; }
+.admin-side a:hover { background: rgba(255, 255, 255, 0.08); }
+.admin-side .muted { color: #cfe0d8; }
+html[data-theme="night"] .admin-side { background: #0b1c17; border-inline-end: 1px solid #24453b; }
+.badge { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.75rem; font-weight: 600; border: 1px solid var(--line-strong); }
+.badge-ok { background: #e3efe9; color: #093d32; border-color: #9cc3b3; }
+.badge-warn { background: #f8ecd3; color: #6b4b12; border-color: #d8b66f; }
+.badge-bad { background: #f9e1de; color: #8a1c12; border-color: #e3a39b; }
+html[data-theme="night"] .badge-ok { background: #173d32; color: #d6efe4; border-color: #3b6457; }
+html[data-theme="night"] .badge-warn { background: #3d3118; color: #f3dba8; border-color: #7a5a1e; }
+html[data-theme="night"] .badge-bad { background: #4a1f1b; color: #ffd6d1; border-color: #8a3a31; }
+.admin-table thead th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-muted); background: var(--surface-2); position: sticky; top: 0; }
+.matrix th, .matrix td { padding: 0.35rem 0.5rem; text-align: center; border-bottom: 1px solid var(--card-line); }
+.matrix th[scope="row"] { text-align: start; white-space: nowrap; }
+.matrix input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--brand); }
+.skeleton { background: linear-gradient(90deg, var(--surface-2), var(--bg-soft), var(--surface-2)); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; border-radius: 10px; }
+@keyframes skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

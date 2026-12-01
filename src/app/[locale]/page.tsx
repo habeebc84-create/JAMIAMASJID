@@ -63,7 +63,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               <Credit asset={slot(data, "hero")} className="mt-2" />
             </div>
             <div className="night-only">
-              <ArchPhoto asset={slot(data, "hero-night")} labels={photoLabels} sizes="(max-width:1024px) 92vw, 46vw" className="mx-auto aspect-[1.6] w-full max-w-[760px]" />
+              <ArchPhoto asset={slot(data, "hero-night")} labels={photoLabels} sizes="(max-width:1024px) 92vw, 46vw" eager className="mx-auto aspect-[1.6] w-full max-w-[760px]" />
               <Credit asset={slot(data, "hero-night")} className="mt-2" />
             </div>
           </div>
@@ -71,8 +71,9 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           <div className="night-only order-3 hidden lg:block">
             <figure className="m-0">
               <div className="relative aspect-[0.78] overflow-hidden rounded-[22px] border-2 border-[var(--accent)] shadow-[var(--glow)]">
-                <PhotoFill asset={slot(data, "about-entrance")} labels={photoLabels} sizes="16vw" />
+                <PhotoFill asset={slot(data, "about-entrance")} labels={photoLabels} sizes="16vw" eager />
               </div>
+              <Credit asset={slot(data, "about-entrance")} className="mt-2 text-[0.72rem] leading-snug" />
             </figure>
           </div>
         </div>
@@ -85,7 +86,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <section id="about" aria-labelledby="about-title" className="container-x scroll-mt-24 py-14 max-sm:py-10">
         <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_1.1fr_0.8fr]">
           <figure className="reveal m-0">
-            <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-card-line">
+            <div className="parallax relative aspect-[16/9] overflow-hidden rounded-2xl border border-card-line">
               <PhotoFill asset={slot(data, "about-entrance")} labels={photoLabels} sizes="(max-width:1024px) 92vw, 40vw" />
             </div>
             <Credit asset={slot(data, "about-entrance")} className="mt-2" />
@@ -100,7 +101,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
             <Link href={L("/about")} className="btn btn-outline btn-sm mt-5">{d.about.learnMore}<IconArrow size={14} /></Link>
           </div>
           <figure className="reveal reveal-delay-2 m-0 max-lg:hidden">
-            <div className="relative aspect-[1.05] overflow-hidden rounded-2xl border border-card-line">
+            <div className="parallax relative aspect-[1.05] overflow-hidden rounded-2xl border border-card-line">
               <PhotoFill asset={slot(data, "about-doorway")} labels={photoLabels} sizes="20vw" />
             </div>
             <Credit asset={slot(data, "about-doorway")} className="mt-2" />

@@ -168,7 +168,7 @@ test("security headers and admin noindex", async ({ request }) => {
   expect(h["strict-transport-security"]).toBeTruthy();
   const a = await request.get("/admin/login");
   expect(a.headers()["x-robots-tag"]).toContain("noindex");
-  expect(await a.text()).toContain("Admin is not connected yet");
+  expect(await a.text()).toMatch(/Admin is not connected yet|Fixture mode — sample accounts only/);
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /admin");
 });
@@ -179,4 +179,40 @@ test("map loads only after click (no third-party request before consent)", async
   await page.goto("/en/contact");
   await page.waitForTimeout(800);
   expect(google).toEqual([]);
+});
+
+// Playbook §7 release checks: extra widths, JavaScript disabled, automatic motion stops.
+test("360 and 1024 widths: no sideways scroll on any page", async ({ page }) => {
+  for (const width of [360, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const p of PAGES) {
+      await page.goto(p);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(over, `${p} @${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test.describe("JavaScript disabled", () => {
+  test.use({ javaScriptEnabled: false });
+  test("content is readable without scripts", async ({ page }) => {
+    for (const p of ["/en", "/en/about", "/en/prayer-times"]) {
+      await page.goto(p);
+      const hidden = await page.evaluate(() => Array.from(document.querySelectorAll(".reveal")).filter((el) => getComputedStyle(el).opacity === "0").length);
+      expect(hidden, `${p}: .reveal elements hidden without JS`).toBe(0);
+      await expect(page.locator("h1")).toBeVisible();
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/en");
+    await page.screenshot({ path: `${SHOTS}/home-nojs-phone-390.png`, fullPage: true });
+  });
+});
+
+test("no endless automatic motion (WCAG 2.2.2)", async ({ page }) => {
+  await page.goto("/en");
+  const endless = await page.evaluate(() => document.getAnimations().filter((a) => {
+    const t = a.effect?.getComputedTiming();
+    return t && (t.iterations === Infinity || Number(t.endTime) > 5000) && !((a.effect as KeyframeEffect | null)?.target?.classList?.contains("skeleton"));
+  }).length);
+  expect(endless).toBe(0);
 });

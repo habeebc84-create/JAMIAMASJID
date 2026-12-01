@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/server";
 import { LOCAL_DATA, MEDIA_REGISTER } from "./seed";
+import { bundledPhotoVisible } from "./media";
 import type { SiteData, MediaAsset, Localised } from "./types";
 import { emptyTimes, type PrayerKey, type PrayerSchedule, type PrayerOverride } from "@/lib/prayer";
 
@@ -9,6 +10,9 @@ type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 const loc = (v: unknown): Localised => (v && typeof v === "object" ? (v as Localised) : {});
 const hhmm = (v: unknown) => (typeof v === "string" ? v.slice(0, 5) : null);
+
+const BUNDLED = MEDIA_REGISTER.map((m) => bundledPhotoVisible(m));
+const LOCAL: SiteData = { ...LOCAL_DATA, media: LOCAL_DATA.media.map((m) => bundledPhotoVisible(m)) };
 
 function mapSchedule(r: Row): PrayerSchedule {
   const raw = (r.times ?? {}) as Record<string, { adhan?: string | null; jamaat?: string | null }>;
@@ -36,7 +40,7 @@ function mapSchedule(r: Row): PrayerSchedule {
  */
 export const getSiteData = cache(async (): Promise<SiteData> => {
   const db = createPublicClient();
-  if (!db) return LOCAL_DATA;
+  if (!db) return LOCAL;
   try {
     const [settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay] = await Promise.all([
       db.from("mosque_settings").select("*").eq("id", 1).maybeSingle(),
@@ -74,7 +78,7 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
     }));
     // keep register placeholders for slots that have no published photo yet
     const filled = new Set(dbMedia.map((m) => m.slot).filter(Boolean));
-    const mergedMedia = [...dbMedia, ...MEDIA_REGISTER.filter((m) => !m.slot || !filled.has(m.slot))];
+    const mergedMedia = [...dbMedia, ...BUNDLED.filter((m) => !m.slot || !filled.has(m.slot))];
 
     const p = pay.data as Row | null;
     return {
@@ -149,7 +153,7 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
     };
   } catch (err) {
     console.error("[data] Supabase read failed, using local verified-only data:", (err as Error).message);
-    return LOCAL_DATA;
+    return LOCAL;
   }
 });
 

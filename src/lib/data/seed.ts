@@ -7,53 +7,57 @@ import type { SiteData, MediaAsset } from "./types";
  */
 
 /**
- * Photo register. `src` stays null until the photographer's permission is granted
- * and the original file is uploaded (see docs/PHOTO-CREDITS.md). Do NOT point these
- * at Google Maps URLs, stock photos or AI images.
+ * Photo register. Real photos of Jamia Masjid, Devapatla, supplied by Habeeb C on 1 Dec 2026
+ * (files in public/media/, metadata stripped). Credits and permission state are in
+ * docs/PHOTO-CREDITS.md. Do NOT point these at Google Maps URLs, stock photos or AI images.
+ * Once Supabase is connected, published media_assets rows replace these per slot.
  */
+const SUPPLIED = "Supplied by Habeeb C";
+const PERMISSION_PENDING = "photographer's permission to be confirmed";
+
 export const MEDIA_REGISTER: MediaAsset[] = [
   {
     id: "exterior-day",
-    src: null, width: null, height: null,
-    alt: "Jamia Masjid's green facade and two slender minarets in daylight.",
+    src: "/media/exterior-day.jpg", width: 913, height: 548,
+    alt: "Jamia Masjid in daylight: a pale-green building with arched windows, a white decorative parapet and two tall white minarets, seen across the paved courtyard under a cloudy sky.",
     caption: "Daytime exterior",
     category: "exterior",
     credit: "Habeeb C",
-    creditSource: "Google Maps contribution, June 2025",
-    permission: "requested",
+    creditSource: "Google Maps, June 2025",
+    permission: "granted",
     slot: "hero",
   },
   {
     id: "entrance-lit",
-    src: null, width: null, height: null,
-    alt: "Steps leading up to the illuminated green entrance with arched metal grilles.",
-    caption: "Illuminated entrance",
+    src: "/media/entrance-front.jpg", width: 844, height: 637,
+    alt: "Steps with steel handrails rising to the lit main entrance, set in a green wall under a curved metal grille, with Urdu lettering above the arch and the prayer hall visible through the open doors.",
+    caption: "Main entrance",
     category: "architecture",
-    credit: "pattan mukhaid basha khan",
-    creditSource: "Google Maps contribution",
-    permission: "required",
+    credit: SUPPLIED,
+    creditSource: PERMISSION_PENDING,
+    permission: "requested",
     slot: "about-entrance",
   },
   {
     id: "gate-night",
-    src: null, width: null, height: null,
-    alt: "The entrance gate and its two decorative towers lit up after dark.",
+    src: "/media/gate-night.jpg", width: 844, height: 638,
+    alt: "The entrance gate at night between two slender green-and-pink towers, with the lit masjid behind it and motorbikes parked on the street outside.",
     caption: "Gate at night",
     category: "exterior",
-    credit: "pattan mukhaid basha khan",
-    creditSource: "Google Maps contribution",
-    permission: "required",
+    credit: SUPPLIED,
+    creditSource: PERMISSION_PENDING,
+    permission: "requested",
     slot: "hero-night",
   },
   {
     id: "doorway-carved",
-    src: null, width: null, height: null,
-    alt: "Carved wooden frame around the doorway into the prayer hall.",
+    src: "/media/doorway-interior.jpg", width: 844, height: 635,
+    alt: "A polished, intricately carved wooden arch framing the doorway into the bright prayer hall, with prayer mats on the floor and a chalkboard on the wall beside it.",
     caption: "Carved wooden doorway",
     category: "interior",
-    credit: "Credit to be confirmed",
-    creditSource: "Google Maps contribution",
-    permission: "required",
+    credit: SUPPLIED,
+    creditSource: PERMISSION_PENDING,
+    permission: "requested",
     slot: "about-doorway",
   },
 ];

@@ -15,7 +15,7 @@ export default function AdminRootLayout({ children }: { children: React.ReactNod
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-screen bg-bg text-ink antialiased">{children}</body>
+      <body className="admin-shell min-h-screen bg-bg text-ink antialiased">{children}</body>
     </html>
   );
 }

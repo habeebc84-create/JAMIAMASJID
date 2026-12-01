@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ModuleKey } from "@/lib/rbac";
+import type { Module } from "@/lib/permissions";
 
 export type FieldType = "text" | "textarea" | "localized" | "select" | "bool" | "date" | "datetime" | "time" | "slug" | "url" | "phone" | "email" | "prayerTimes";
 
@@ -14,7 +14,12 @@ export type Field = {
 };
 
 export type GenericModule = {
-  key: ModuleKey;
+  /** registry id, also used as the form's _module value */
+  id: string;
+  /** permission module this list belongs to */
+  module: Module;
+  /** admin page that hosts it (and section anchor) */
+  path: string;
   table: string;
   title: string;
   description: string;
@@ -23,24 +28,42 @@ export type GenericModule = {
   order: { column: string; ascending: boolean };
   /** set automatically on save */
   stamp?: "approved_by";
+  /** has version history in content_versions */
+  versioned?: boolean;
+  /** fixed column values (e.g. category = religious) */
+  fixed?: Record<string, string>;
 };
 
-const STATUS = { name: "status", label: "Status", type: "select", options: ["draft", "published"], required: true, help: "Drafts are never shown on the public website." } as const;
+const STATUS = { name: "status", label: "Status", type: "select", options: ["draft", "published"], required: true, help: "Drafts are never shown on the public website. Publishing needs the Publish permission." } as const;
 
 export const PRAYER_KEYS = ["fajr", "dhuhr", "asr", "maghrib", "isha", "jumuah"] as const;
+export const RAMADAN_KEYS = ["sehri", "iftar"] as const;
 
-export const GENERIC_MODULES: Partial<Record<ModuleKey, GenericModule>> = {
-  "prayer-times": {
-    key: "prayer-times",
+const ANNOUNCEMENT_FIELDS: Field[] = [
+  { name: "title", label: "Title", type: "localized", required: true, max: 200 },
+  { name: "body", label: "Description", type: "localized", required: true, max: 4000 },
+  { name: "priority", label: "Priority", type: "select", options: ["normal", "important", "urgent"], required: true },
+  { name: "published_at", label: "Publication date (IST)", type: "datetime", help: "Needed for the notice to appear. It appears from this time." },
+  { name: "expires_at", label: "Expiry date (IST)", type: "datetime" },
+  STATUS,
+];
+
+export const GENERIC_MODULES: Record<string, GenericModule> = {
+  prayers: {
+    id: "prayers",
+    module: "prayers",
+    path: "/admin/prayers",
     table: "prayer_schedules",
-    title: "Prayer Times",
-    description: "Committee-approved schedules. Publishing records you as the approver. Leave a time empty if it is not confirmed — the site will show “Timings to be confirmed”.",
+    title: "Prayer timetables",
+    description: "Daily Adhan / Jamaat times, Jumu'ah, and Ramadan Sehri / Iftar / Taraweeh. Publishing needs the Approve and Publish permissions and records you as the approver. Leave a time empty if it is not confirmed — the site shows “Timings to be confirmed”.",
     fields: [
-      { name: "label", label: "Schedule name", type: "text", required: true, max: 120 },
+      { name: "label", label: "Timetable name (e.g. December 2026)", type: "text", required: true, max: 120 },
       { name: "valid_from", label: "Valid from", type: "date" },
       { name: "valid_to", label: "Valid to", type: "date" },
-      { name: "is_ramadan", label: "Ramadan schedule", type: "bool" },
+      { name: "is_ramadan", label: "Ramadan timetable", type: "bool" },
       { name: "times", label: "Adhan / Jamaat times (IST)", type: "prayerTimes" },
+      { name: "includes_taraweeh", label: "Taraweeh is held", type: "bool" },
+      { name: "taraweeh_time", label: "Taraweeh time (IST)", type: "time" },
       { name: "publish_at", label: "Publish at (scheduled publishing, IST)", type: "datetime" },
       STATUS,
     ],
@@ -49,26 +72,38 @@ export const GENERIC_MODULES: Partial<Record<ModuleKey, GenericModule>> = {
     stamp: "approved_by",
   },
   announcements: {
-    key: "announcements",
+    id: "announcements",
+    module: "announcements",
+    path: "/admin/announcements",
     table: "announcements",
-    title: "Announcements",
-    description: "Committee-approved notices. Expired announcements disappear automatically.",
-    fields: [
-      { name: "title", label: "Title", type: "localized", required: true, max: 200 },
-      { name: "body", label: "Description", type: "localized", required: true, max: 4000 },
-      { name: "priority", label: "Priority", type: "select", options: ["normal", "important", "urgent"], required: true },
-      { name: "published_at", label: "Publication date (IST)", type: "datetime" },
-      { name: "expires_at", label: "Expiry date (IST)", type: "datetime" },
-      STATUS,
-    ],
+    title: "General announcements",
+    description: "Community notices. Expired announcements disappear automatically. Every save keeps a version.",
+    fields: ANNOUNCEMENT_FIELDS,
     list: ["title", "priority", "published_at", "expires_at", "status"],
-    order: { column: "published_at", ascending: false },
+    order: { column: "created_at", ascending: false },
+    versioned: true,
+    fixed: { category: "general" },
+  },
+  religious: {
+    id: "religious",
+    module: "religious_content",
+    path: "/admin/announcements",
+    table: "announcements",
+    title: "Religious announcements",
+    description: "Imam's notices (Jumu'ah khutbah topics, Ramadan, Eid). Managed with the Religious Content permission.",
+    fields: ANNOUNCEMENT_FIELDS,
+    list: ["title", "priority", "published_at", "expires_at", "status"],
+    order: { column: "created_at", ascending: false },
+    versioned: true,
+    fixed: { category: "religious" },
   },
   events: {
-    key: "events",
+    id: "events",
+    module: "events",
+    path: "/admin/events",
     table: "events",
     title: "Events",
-    description: "Friday programmes, education sessions, Ramadan and Eid announcements, community gatherings.",
+    description: "Friday programmes, education sessions, Ramadan and Eid, community gatherings. Every save keeps a version.",
     fields: [
       { name: "slug", label: "URL slug (e.g. eid-prayer-2027)", type: "slug", required: true, max: 80 },
       { name: "category", label: "Category", type: "select", options: ["friday", "education", "ramadan", "eid", "community"], required: true },
@@ -81,12 +116,52 @@ export const GENERIC_MODULES: Partial<Record<ModuleKey, GenericModule>> = {
     ],
     list: ["title", "category", "starts_at", "status"],
     order: { column: "starts_at", ascending: false },
+    versioned: true,
+  },
+  pages: {
+    id: "pages",
+    module: "content",
+    path: "/admin/content",
+    table: "content_pages",
+    title: "Pages, homepage & about blocks, banners, SEO",
+    description: "Per-language text. Kind “banner” shows a site-wide notice; kind “seo” overrides a page's search title/description. Every save keeps a version.",
+    fields: [
+      { name: "kind", label: "Kind", type: "select", options: ["page", "home", "about", "banner", "seo"], required: true },
+      { name: "slug", label: "Slug / block name", type: "slug", required: true, max: 80 },
+      { name: "locale", label: "Language", type: "select", options: ["en", "te", "ur", "ar"], required: true },
+      { name: "title", label: "Title", type: "text", required: true, max: 200 },
+      { name: "body", label: "Body", type: "textarea", max: 20000 },
+      { name: "seo_title", label: "SEO title (max 70)", type: "text", max: 70 },
+      { name: "seo_description", label: "SEO description (max 170)", type: "text", max: 170 },
+      STATUS,
+    ],
+    list: ["kind", "slug", "locale", "title", "status"],
+    order: { column: "slug", ascending: true },
+    versioned: true,
+  },
+  translations: {
+    id: "translations",
+    module: "translations",
+    path: "/admin/content",
+    table: "translations",
+    title: "Translations",
+    description: "Override interface text per language, e.g. key “prayer.title”. Only reviewed strings are shown publicly; marking reviewed needs the Approve permission. Do not paste unreviewed machine translations of Quranic verses or religious guidance.",
+    fields: [
+      { name: "locale", label: "Language", type: "select", options: ["en", "te", "ur", "ar"], required: true },
+      { name: "key", label: "Key (e.g. hero.titleDay)", type: "text", required: true, max: 120 },
+      { name: "value", label: "Text", type: "textarea", required: true, max: 4000 },
+      { name: "reviewed", label: "Reviewed by a fluent speaker", type: "bool" },
+    ],
+    list: ["locale", "key", "reviewed"],
+    order: { column: "key", ascending: true },
   },
   education: {
-    key: "education",
+    id: "education",
+    module: "education",
+    path: "/admin/content",
     table: "educational_programmes",
-    title: "Islamic Education",
-    description: "Only the Imam or a super administrator can tick “approved by religious authority”; nothing is published without it.",
+    title: "Islamic education (Imam)",
+    description: "Quran classes, Islamic studies, children's programmes, materials. Nothing is published without “approved by religious authority”, which needs the Approve permission.",
     fields: [
       { name: "area", label: "Area", type: "select", options: ["quran", "islamic_studies", "programmes", "children", "materials"], required: true },
       { name: "title", label: "Title", type: "localized", required: true, max: 200 },
@@ -99,10 +174,12 @@ export const GENERIC_MODULES: Partial<Record<ModuleKey, GenericModule>> = {
     order: { column: "created_at", ascending: false },
   },
   community: {
-    key: "community",
+    id: "community",
+    module: "community",
+    path: "/admin/content",
     table: "community_services",
-    title: "Community Services",
-    description: "Only committee members can confirm a service; unconfirmed services cannot be published.",
+    title: "Community services",
+    description: "Only a person with the Approve permission can confirm a service; unconfirmed services cannot be published.",
     fields: [
       { name: "area", label: "Area", type: "select", options: ["welfare", "charity", "education_support", "guidance", "volunteer"], required: true },
       { name: "title", label: "Title", type: "localized", required: true, max: 200 },
@@ -115,9 +192,11 @@ export const GENERIC_MODULES: Partial<Record<ModuleKey, GenericModule>> = {
     order: { column: "created_at", ascending: false },
   },
   committee: {
-    key: "committee",
+    id: "committee",
+    module: "committee",
+    path: "/admin/content",
     table: "committee_members",
-    title: "Committee Members",
+    title: "Committee members",
     description: "Private by default. A member appears publicly only with their recorded consent.",
     fields: [
       { name: "full_name", label: "Full name", type: "text", required: true, max: 120 },
@@ -129,36 +208,14 @@ export const GENERIC_MODULES: Partial<Record<ModuleKey, GenericModule>> = {
     list: ["full_name", "position", "show_publicly"],
     order: { column: "sort_order", ascending: true },
   },
-  translations: {
-    key: "translations",
-    table: "translations",
-    title: "Translations",
-    description: "Override interface text per language, e.g. key “prayer.title”. Only reviewed strings are shown publicly. Do not paste unreviewed machine translations of Quranic verses or religious guidance.",
-    fields: [
-      { name: "locale", label: "Language", type: "select", options: ["en", "te", "ur", "ar"], required: true },
-      { name: "key", label: "Key (e.g. hero.titleDay)", type: "text", required: true, max: 120 },
-      { name: "value", label: "Text", type: "textarea", required: true, max: 4000 },
-      { name: "reviewed", label: "Reviewed by a fluent speaker", type: "bool" },
-    ],
-    list: ["locale", "key", "reviewed"],
-    order: { column: "key", ascending: true },
-  },
-  content: {
-    key: "content",
-    table: "content_pages",
-    title: "Website Content",
-    description: "Free-text pages per language. Masjid settings (history, contact, Ramadan mode) are on this page too.",
-    fields: [
-      { name: "slug", label: "Slug", type: "slug", required: true, max: 80 },
-      { name: "locale", label: "Language", type: "select", options: ["en", "te", "ur", "ar"], required: true },
-      { name: "title", label: "Title", type: "text", required: true, max: 200 },
-      { name: "body", label: "Body", type: "textarea", required: true, max: 20000 },
-      STATUS,
-    ],
-    list: ["slug", "locale", "title", "status"],
-    order: { column: "slug", ascending: true },
-  },
 };
+
+/** Field that changes publication state for a module (checked against the Publish permission). */
+export function publishFlag(mod: GenericModule): string | null {
+  if (mod.table === "committee_members") return "show_publicly";
+  if (mod.table === "translations") return null;
+  return "status";
+}
 
 // ---------------- validation ----------------
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -211,7 +268,7 @@ export function parseForm(fields: Field[], form: FormData): Parsed {
       }
       case "prayerTimes": {
         const val: Record<string, { adhan: string | null; jamaat: string | null }> = {};
-        for (const p of PRAYER_KEYS) {
+        for (const p of [...PRAYER_KEYS, ...RAMADAN_KEYS]) {
           const adhan = get(`times.${p}.adhan`);
           const jamaat = get(`times.${p}.jamaat`);
           if ((adhan && !TIME.test(adhan)) || (jamaat && !TIME.test(jamaat))) errors[f.name] = `Invalid time for ${p} (use HH:MM)`;

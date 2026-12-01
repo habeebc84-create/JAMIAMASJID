@@ -1,4 +1,14 @@
 import type { NextConfig } from "next";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+// Bundled photos actually present in public/media at build time. Photos that are
+// missing (e.g. not yet uploaded to the repository) fall back to the labelled placeholder
+// instead of rendering a broken image.
+const mediaDir = join(process.cwd(), "public", "media");
+const bundledMedia = existsSync(mediaDir)
+  ? readdirSync(mediaDir).filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f)).map((f) => `/media/${f}`)
+  : [];
 
 const isDev = process.env.NODE_ENV !== "production";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -34,6 +44,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { JM_BUNDLED_MEDIA: bundledMedia.join(",") },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: supabaseOrigin

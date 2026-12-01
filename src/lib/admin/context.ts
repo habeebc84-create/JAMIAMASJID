@@ -1,32 +1,97 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSessionClient } from "@/lib/supabase/server";
-import { canRead, canWrite, isRole, type ModuleKey, type Role } from "@/lib/rbac";
+import {
+  can, isDesignation, routeDecision, type Action, type AdminIdentity, type Module,
+} from "@/lib/permissions";
+import { createFixtureClient, fixturesEnabled, FIXTURE_COOKIE, FIXTURE_USERS } from "./fixtures";
 
 export type AdminContext = {
-  supabase: NonNullable<Awaited<ReturnType<typeof createSessionClient>>>;
-  userId: string;
-  email: string | null;
-  roles: Role[];
+  db: SupabaseClient;
+  id: AdminIdentity;
+  mode: "supabase" | "fixture";
+  unread: number;
 };
 
-/** Server-side gate for every admin page and action. Never trust the client. */
-export async function getAdminContext(): Promise<AdminContext | "not-configured" | "signed-out" | "no-role"> {
-  const supabase = await createSessionClient();
-  if (!supabase) return "not-configured";
-  const { data, error } = await supabase.auth.getUser(); // verifies the JWT with Supabase
-  if (error || !data.user) return "signed-out";
-  const { data: rows } = await supabase.from("user_roles").select("role_key").eq("user_id", data.user.id);
-  const roles = (rows ?? []).map((r) => r.role_key).filter(isRole);
-  if (!roles.length) return "no-role";
-  return { supabase, userId: data.user.id, email: data.user.email ?? null, roles };
+export type AdminLookup = AdminContext | "not-configured" | "signed-out" | "no-profile";
+
+export function toIdentity(raw: Record<string, unknown>): AdminIdentity {
+  return {
+    userId: String(raw.user_id),
+    username: String(raw.username ?? ""),
+    fullName: String(raw.full_name ?? ""),
+    designation: isDesignation(raw.designation) ? raw.designation : null,
+    status: raw.status === "active" ? "active" : "suspended",
+    mustChangePassword: raw.must_change_password === true,
+    sessionValid: raw.session_valid === true,
+    mfaRequired: raw.mfa_required === true,
+    aal: raw.aal === "aal2" ? "aal2" : "aal1",
+    permissions: Array.isArray(raw.permissions) ? raw.permissions.filter((p): p is string => typeof p === "string") : [],
+  };
 }
 
-export async function requireModule(module: ModuleKey, mode: "read" | "write"): Promise<AdminContext> {
-  const ctx = await getAdminContext();
-  if (ctx === "not-configured" || ctx === "signed-out") redirect("/admin/login");
-  if (ctx === "no-role") redirect("/admin");
-  const allowed = mode === "read" ? canRead(ctx.roles, module) : canWrite(ctx.roles, module);
-  if (!allowed) throw new Error("Not permitted");
+/**
+ * Loads the signed-in administrator FRESH on every request (no caching), so a
+ * suspension, revoked session or removed permission takes effect immediately.
+ * The database applies the same checks again through RLS.
+ */
+export async function getAdmin(): Promise<AdminLookup> {
+  if (fixturesEnabled()) {
+    const name = (await cookies()).get(FIXTURE_COOKIE)?.value;
+    const u = FIXTURE_USERS.find((x) => x.username === name);
+    if (!u) return "signed-out";
+    const db = createFixtureClient(u.id) as unknown as SupabaseClient;
+    const { data } = await db.rpc("my_admin_context");
+    const raw = data as Record<string, unknown>;
+    return { db, id: toIdentity(raw), mode: "fixture", unread: Number(raw.unread_notifications ?? 0) };
+  }
+  const supabase = await createSessionClient();
+  if (!supabase) return "not-configured";
+  const { data: user, error } = await supabase.auth.getUser(); // verifies the JWT with Supabase Auth
+  if (error || !user.user) return "signed-out";
+  const { data, error: ctxError } = await supabase.rpc("my_admin_context");
+  if (ctxError || !data) return "no-profile";
+  const raw = data as Record<string, unknown>;
+  return { db: supabase as SupabaseClient, id: toIdentity(raw), mode: "supabase", unread: Number(raw.unread_notifications ?? 0) };
+}
+
+/** Page guard: the route's own permission is checked here, independent of the layout. */
+export async function requirePage(pathname: string): Promise<AdminContext> {
+  const ctx = await getAdmin();
+  if (ctx === "not-configured" || ctx === "signed-out" || ctx === "no-profile") redirect("/admin/login");
+  const d = routeDecision(ctx.id, pathname);
+  if (d === "ok") return ctx;
+  if (d === "change-password") redirect("/admin/login/change-password");
+  if (d === "mfa") redirect("/admin/login/mfa");
+  if (d === "denied") redirect(`/admin?denied=${encodeURIComponent(pathname)}`);
+  redirect(`/admin/login?reason=${d}`);
+}
+
+export type ActionState = { ok?: string; error?: string; fieldErrors?: Record<string, string> };
+export const NOT_PERMITTED: ActionState = { error: "You are not permitted to do this. Ask the Super Admin if you need access." };
+export const FIXTURE_REFUSAL: ActionState = { error: "Fixture mode: sample data only — nothing was saved." };
+
+/**
+ * Server-action / API guard. Checks the exact module × action permission again,
+ * even if the page that rendered the form already did. Returns null when denied.
+ */
+export async function requireAction(module: Module, action: Action): Promise<AdminContext | null> {
+  const ctx = await getAdmin();
+  if (typeof ctx === "string") return null;
+  if (!can(ctx.id, module, action)) return null;
   return ctx;
+}
+
+/** Turn database refusals into plain messages without leaking SQL. */
+export function dbError(message: string): ActionState {
+  if (/fixture mode/i.test(message)) return FIXTURE_REFUSAL;
+  if (/yourself|created by you|different person/i.test(message)) return { error: "A different person must do this step (four-eyes rule)." };
+  if (/row-level security|permission denied|not authorised|not permitted|requires|reserved|Super Admin only|42501/i.test(message)) return NOT_PERMITTED;
+  if (/no longer current|already verified|already approved/i.test(message)) return { error: "This record has already been verified, corrected or voided." };
+  if (/duplicate key/i.test(message)) return { error: "An item with this name already exists." };
+  if (/immutable|cannot be deleted/i.test(message)) return { error: "Financial records cannot be edited or deleted. Record a correction instead." };
+  if (/check constraint/i.test(message)) return { error: "Some values are not allowed (for example, a photo needs recorded permission before publishing)." };
+  return { error: "Could not save. Please check the fields and try again." };
 }

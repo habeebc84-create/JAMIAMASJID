@@ -1,13 +1,28 @@
-# Content not yet verified (shown as empty states / "to be confirmed")
+# Content not yet verified
 
-- Daily prayer times (Adhan + Jamaat) and Jumu'ah time — "Timings to be confirmed".
-- Ramadan Sehri / Iftar / Taraweeh timings.
-- History of the masjid (founding date, story) — not written.
-- Phone, email, visitor and accessibility information.
-- Committee members (names, roles, consent to publish).
-- Events, announcements, education programmes, community services — none published.
-- UPI ID / QR / bank details — Donate stays "Pending verification" (four-eyes verification in admin).
-- Telugu, Urdu and Arabic interface text — DRAFT, needs a fluent reviewer. No Quranic verses or religious guidance are machine-translated or included.
-- Photo files and permissions — see PHOTO-CREDITS.md.
-- Google Maps rating (4.9 from 18 reviews, seen during planning) — intentionally NOT shown on the site.
-Verified and shown: name (EN/TE/AR), address WQ76+98M Devapatla AP 516215, coordinates 13.9134632, 78.7607925, Place ID / Maps link.
+Anything below is shown as an empty state or "to be confirmed". Nothing here has been invented.
+
+## Public site
+- **Prayer times.** Daily Adhan + Jamaat and Jumu'ah show "Timings to be confirmed". The committee enters them in Admin → Prayer Times. A blank field stays unconfirmed.
+- **Ramadan.** Sehri, Iftar and Taraweeh timings. The Ramadan mode toggle is in Admin → Prayer Times.
+- **History.** The founding date and story are not written.
+- **Contact details.** Phone, email, visitor and accessibility information.
+- **Committee members.** Names, roles and consent to publish. Publishing a member without consent is blocked in the form and in the DB.
+- **Activities.** No events, announcements, education programmes or community services are published.
+- **Donations.** No UPI ID, QR or bank details. Donate stays "Pending verification". A second admin must verify payment details (four-eyes check in the DB).
+- **Translations.** Telugu, Urdu and Arabic interface text is a DRAFT and needs a fluent reviewer. No Quranic verses or religious guidance are machine-translated or included.
+- **Photos.** Three of the four still need the photographer's permission. See PHOTO-CREDITS.md.
+- **Google Maps rating.** 4.9 from 18 reviews was seen during planning. It is intentionally NOT shown on the site.
+
+**Verified and shown:**
+- Name (EN/TE/AR).
+- Address: WQ76+98M, Devapatla, Andhra Pradesh 516215.
+- Coordinates: 13.9134632, 78.7607925.
+- Place ID / Maps link.
+
+## Admin
+- **Fixture mode only.** The admin was tested only in fixture mode (sample accounts, every write refused) and against the database rules in PGlite.
+  - It has **not** been run against a real Supabase project.
+  - Untested: Supabase Auth sign-in, MFA enrolment/challenge, Auth admin calls (create user, ban, sign-out, password reset), Storage uploads and signed URLs, and the DB-backed login rate limiter.
+- **No real data.** Sample users in fixture mode (`superadmin`, `imam.sample`, `treasurer.sample`, `editor.sample`, `suspended.sample`) do not exist in any database. Fixture mode switches itself off whenever Supabase is configured or the app runs on Vercel (`src/lib/admin/fixtures.ts`).
+- **Finance starts empty.** There are no transactions, balances or reports. Nothing financial is seeded.
