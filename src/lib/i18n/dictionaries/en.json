@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "title": "Jamia Masjid, Devapatla | Prayer times, events & visitor guide",
+    "description": "Jamia Masjid is a mosque in Devapatla, Andhra Pradesh. Find the prayer timetable, announcements, events, photos and directions.",
+    "translationNotice": ""
+  },
+  "nav": {
+    "home": "Home",
+    "prayerTimes": "Prayer Times",
+    "about": "About",
+    "events": "Events",
+    "education": "Education",
+    "community": "Community",
+    "gallery": "Gallery",
+    "contact": "Contact",
+    "donate": "Donate",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "main": "Main navigation",
+    "mobile": "Quick navigation",
+    "language": "Language",
+    "skip": "Skip to content",
+    "pending": "Pending verification"
+  },
+  "theme": { "label": "Theme", "day": "Day", "night": "Night", "switchToDay": "Switch to day theme", "switchToNight": "Switch to night theme" },
+  "brand": { "location": "Devapatla, Andhra Pradesh" },
+  "hero": {
+    "eyebrow": "Devapatla, Andhra Pradesh",
+    "titleDay": "A place of faith, peace & community.",
+    "titleNight": "Find peace in prayer.",
+    "body": "Jamia Masjid is a mosque in Devapatla, Andhra Pradesh: a place of worship for the five daily prayers and a gathering place for the local community.",
+    "ctaPrayer": "View Prayer Times",
+    "ctaVisit": "Visit Us"
+  },
+  "prayer": {
+    "title": "Prayer Timetable",
+    "titleNight": "Prayer Schedule",
+    "fajr": "Fajr", "dhuhr": "Dhuhr", "asr": "Asr", "maghrib": "Maghrib", "isha": "Isha", "jumuah": "Jumu'ah",
+    "fridayPrayer": "Friday Prayer",
+    "dawn": "Dawn", "midday": "Midday", "afternoon": "Afternoon", "sunset": "Sunset", "night": "Night",
+    "adhan": "Adhan",
+    "jamaat": "Jamaat",
+    "tbc": "Timings to be confirmed",
+    "awaiting": "Awaiting committee-confirmed timings.",
+    "today": "Today",
+    "now": "Time in Devapatla (IST)",
+    "next": "Next prayer",
+    "in": "in",
+    "noNext": "The next prayer will show here once the committee confirms the timings.",
+    "lastUpdated": "Last updated",
+    "notUpdated": "Not yet published",
+    "pageTitle": "Prayer times",
+    "pageIntro": "Congregation (Jamaat) and call to prayer (Adhan) times are published here by the masjid committee. Until they are confirmed, please check with the masjid before travelling.",
+    "week": "This week",
+    "print": "Print timetable",
+    "date": "Date"
+  },
+  "about": {
+    "eyebrow": "About Jamia Masjid",
+    "title": "Our Mosque, Our Community",
+    "body": "Jamia Masjid is a place of worship for the Muslim community of Devapatla, where people come together for Salah and community life.",
+    "learnMore": "Learn More",
+    "history": "History of the masjid",
+    "historyPending": "The committee has not yet published the history of the masjid. It will appear here once approved."
+  },
+  "announcements": {
+    "title": "Announcements",
+    "eyebrow": "From the committee",
+    "empty": "There are no announcements right now.",
+    "published": "Published",
+    "expires": "Until",
+    "priority": { "normal": "Notice", "important": "Important", "urgent": "Urgent" },
+    "attachment": "Attachment"
+  },
+  "events": {
+    "title": "Upcoming Events",
+    "titleNight": "Upcoming Programmes",
+    "eyebrow": "Gatherings & programmes",
+    "teaser": "Community programmes, religious gatherings and special observances at the masjid.",
+    "view": "View Events",
+    "empty": "No upcoming events have been announced yet.",
+    "back": "All events",
+    "when": "When",
+    "where": "Where",
+    "category": { "friday": "Friday programme", "education": "Islamic education", "ramadan": "Ramadan", "eid": "Eid", "community": "Community gathering" }
+  },
+  "education": {
+    "title": "Islamic Education",
+    "eyebrow": "Learning",
+    "intro": "Learning programmes are published here only after approval by the masjid's religious authority.",
+    "empty": "No programmes have been published yet.",
+    "areas": { "quran": "Quran learning", "islamic_studies": "Islamic studies", "programmes": "Educational programmes", "children": "Children's learning", "materials": "Downloadable materials" },
+    "download": "Download"
+  },
+  "community": {
+    "title": "Community Service",
+    "titleNight": "Community Services",
+    "eyebrow": "Serving our village",
+    "teaser": "Initiatives for welfare, education support and guidance, shown once confirmed by the committee.",
+    "cta": "Our Initiatives",
+    "empty": "The committee has not confirmed any community services for publication yet.",
+    "areas": { "welfare": "Community welfare", "charity": "Charitable activities", "education_support": "Educational support", "guidance": "Religious guidance", "volunteer": "Volunteer opportunities" }
+  },
+  "ramadan": {
+    "title": "Ramadan Calendar",
+    "teaser": "Sehri, Iftar and Taraweeh timings for the blessed month will be published here.",
+    "pageIntro": "Ramadan dates and timings follow the committee's confirmation and local moon sighting.",
+    "sehri": "Sehri", "iftar": "Iftar", "taraweeh": "Taraweeh",
+    "empty": "The Ramadan schedule has not been published yet.",
+    "view": "Ramadan calendar"
+  },
+  "gallery": {
+    "title": "Gallery",
+    "eyebrow": "The masjid",
+    "heading": "Around Jamia Masjid",
+    "all": "All",
+    "categories": { "exterior": "Exterior", "interior": "Interior", "architecture": "Architecture", "community": "Community", "ramadan": "Ramadan", "eid": "Eid" },
+    "comingSoon": "Photo coming soon",
+    "awaitingPermission": "Awaiting the photographer's permission",
+    "credit": "Photo",
+    "open": "Open photo",
+    "close": "Close",
+    "prev": "Previous",
+    "next": "Next",
+    "emptyCategory": "No photos in this category yet.",
+    "of": "of"
+  },
+  "donate": {
+    "title": "Support Our Mosque",
+    "body": "Contribute towards the upkeep of the masjid and its community activities.",
+    "cta": "Donate",
+    "ctaNight": "Donate Now",
+    "pageTitle": "Donate",
+    "pendingTitle": "Donation details are being verified",
+    "pending": "To keep every contribution safe, the website will show the masjid's UPI details only after the authorised committee has verified them. Please do not send money to any number or QR code shared elsewhere in the masjid's name.",
+    "accountName": "Account name",
+    "upi": "UPI ID",
+    "purpose": "Purpose",
+    "verifiedOn": "Verified on",
+    "bank": "Bank transfer",
+    "summaries": "Financial summaries",
+    "summariesPending": "Public financial summaries will appear here when the committee approves them."
+  },
+  "visit": {
+    "eyebrow": "Visiting the masjid",
+    "title": "Visit Jamia Masjid",
+    "address": "Address",
+    "directions": "Directions",
+    "openMaps": "Open in Google Maps",
+    "loadMap": "Show map",
+    "mapNotice": "The map is loaded from Google only when you choose to show it.",
+    "mapTitle": "Map showing Jamia Masjid, Devapatla",
+    "contact": "Contact",
+    "contactPending": "Contact details will be added once the committee confirms them.",
+    "info": "Visitor information",
+    "infoPending": "Visitor and accessibility information will be added once confirmed by the committee."
+  },
+  "footer": {
+    "quick": "Quick links",
+    "privacy": "Privacy policy",
+    "siteInfo": "Website information",
+    "credits": "Photo credits",
+    "creditsBody": "Photos are shown only with the photographer's permission and credited on each image.",
+    "rights": "Jamia Masjid, Devapatla",
+    "backToTop": "Back to top"
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "body1": "This website does not use analytics, advertising or tracking cookies, and does not record which prayers or events you view.",
+    "body2": "Your theme and language choices are saved only in your own browser. The map is loaded from Google only if you press \"Show map\".",
+    "body3": "Committee members who sign in to the admin area have a sign-in cookie. Donation records kept by the treasurer are private and never shown on this website."
+  },
+  "common": {
+    "pendingVerification": "Pending verification",
+    "notFound": "Page not found",
+    "notFoundBody": "The page you are looking for does not exist.",
+    "goHome": "Go to the home page",
+    "loading": "Loading…",
+    "error": "Something went wrong while loading this page.",
+    "retry": "Try again",
+    "readMore": "Read more"
+  }
+}

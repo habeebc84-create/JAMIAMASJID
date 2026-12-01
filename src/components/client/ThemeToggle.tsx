@@ -1,0 +1,46 @@
+"use client";
+import { useEffect, useState } from "react";
+import { IconMoon, IconSun } from "@/components/icons";
+
+type Theme = "day" | "night";
+const KEY = "jm-theme";
+
+/** Day/Night toggle. Preference is stored only in this browser (localStorage). */
+export function ThemeToggle({ labels }: { labels: { day: string; night: string; switchToDay: string; switchToNight: string; label: string } }) {
+  const [theme, setTheme] = useState<Theme | null>(null);
+
+  useEffect(() => {
+    const current = document.documentElement.dataset.theme === "night" ? "night" : "day";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync with the pre-paint theme script
+    setTheme(current);
+  }, []);
+
+  function apply(next: Theme) {
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "night" ? "#0a2c24" : "#f7f4eb");
+    try {
+      localStorage.setItem(KEY, next);
+    } catch {
+      /* storage blocked: theme still applies for this visit */
+    }
+  }
+
+  const isNight = theme === "night";
+  return (
+    <button
+      type="button"
+      onClick={() => apply(isNight ? "day" : "night")}
+      title={isNight ? labels.switchToDay : labels.switchToNight}
+      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-3 py-1.5 text-sm max-sm:min-w-11 max-sm:justify-center max-sm:px-2 text-ink transition-colors hover:bg-surface-2"
+    >
+      <span className={`max-sm:sr-only ${isNight ? "text-ink-muted" : "font-semibold text-heading"}`}>{labels.day}</span>
+      <span aria-hidden="true" className="text-ink-muted max-sm:hidden">/</span>
+      <span className={`max-sm:sr-only ${isNight ? "font-semibold text-heading" : "text-ink-muted"}`}>{labels.night}</span>
+      <span aria-hidden="true" className="grid h-6 w-6 place-items-center text-accent">
+        {isNight ? <IconMoon size={18} /> : <IconSun size={18} />}
+      </span>
+      <span className="sr-only">{`, ${isNight ? labels.switchToDay : labels.switchToNight}`}</span>
+    </button>
+  );
+}
