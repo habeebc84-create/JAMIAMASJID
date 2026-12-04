@@ -1,23 +1,30 @@
-// Minimal offline support: network-first for pages, cache-first for built static assets.
-// No personal data is cached; /admin is never cached.
-const CACHE = "jm-v1";
+// Offline shell for public visitors. Never replay a saved prayer timetable,
+// donation page, signed gallery URL, or any administrative page.
+const CACHE = "jamia-masjid-shell-v2";
 const OFFLINE = "/offline.html";
+const OWNED_CACHE = /^(?:jamia-masjid-shell-v\d+|jm-v1)$/;
+const PUBLIC_PATH = /^\/(?:en|te|ur|ar)(?:\/|$)/;
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icon.svg"])).then(() => self.skipWaiting()));
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.add(OFFLINE)).then(() => self.skipWaiting()));
 });
-self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys()
+    .then((names) => Promise.all(names.filter((name) => name !== CACHE && OWNED_CACHE.test(name)).map((name) => caches.delete(name))))
+    .then(() => self.clients.claim()));
 });
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/admin")) return;
-  if (url.pathname.startsWith("/_next/static/")) {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; })));
-    return;
-  }
-  if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; }).catch(() => caches.match(req).then((hit) => hit || caches.match(OFFLINE))));
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate" && (url.pathname === "/" || PUBLIC_PATH.test(url.pathname))) {
+    event.respondWith(fetch(request, { cache: "no-store" }).catch(async () => {
+      const fallback = await caches.match(OFFLINE, { cacheName: CACHE });
+      return fallback ?? new Response("You are offline. Reconnect and try again.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }));
   }
 });

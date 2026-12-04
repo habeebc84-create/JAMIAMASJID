@@ -5,7 +5,7 @@ import type { GalleryCategory, MediaAsset } from "@/lib/data/types";
 import { IconImage } from "@/components/icons";
 
 type Labels = {
-  all: string; comingSoon: string; awaitingPermission: string; credit: string; open: string; close: string;
+  all: string; filterLabel: string; comingSoon: string; awaitingPermission: string; credit: string; open: string; close: string;
   prev: string; next: string; emptyCategory: string; of: string; categories: Record<GalleryCategory, string>;
 };
 
@@ -19,7 +19,9 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
   const photos = visible.filter((i) => i.src);
   const cats = Array.from(new Set(items.map((i) => i.category)));
 
-  const show = (i: number) => setIndex(((i % photos.length) + photos.length) % photos.length);
+  const show = (i: number) => {
+    if (photos.length) setIndex(((i % photos.length) + photos.length) % photos.length);
+  };
 
   useEffect(() => {
     const d = dialogRef.current;
@@ -33,7 +35,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
   return (
     <div>
       {showFilters && (
-        <div role="group" aria-label="Filter photos" className="mb-6 flex flex-wrap gap-2">
+        <div role="group" aria-label={labels.filterLabel} className="mb-6 flex flex-wrap gap-2">
           {(["all", ...cats] as const).map((c) => (
             <button
               key={c}
@@ -91,8 +93,10 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
         aria-label={current?.caption ?? labels.open}
         onClose={() => { setIndex(null); triggerRef.current?.focus(); }}
         onKeyDown={(e) => {
-          if (e.key === "ArrowRight") show((index ?? 0) + (document.dir === "rtl" ? -1 : 1));
-          if (e.key === "ArrowLeft") show((index ?? 0) + (document.dir === "rtl" ? 1 : -1));
+          if (photos.length < 2 || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+          e.preventDefault();
+          const step = e.key === "ArrowRight" ? 1 : -1;
+          show((index ?? 0) + (document.dir === "rtl" ? -step : step));
         }}
         className="m-auto w-[min(960px,94vw)] rounded-2xl border border-card-line bg-surface p-4 text-ink backdrop:bg-[#081d18]/85"
       >
@@ -104,9 +108,9 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
             </div>
             <Image src={current.src} alt={current.alt} width={current.width ?? 1600} height={current.height ?? 1200} sizes="94vw" className="max-h-[68vh] w-full rounded-lg object-contain" />
             <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => show((index ?? 0) - 1)}>{labels.prev}</button>
-              <span className="text-ink-muted">{(index ?? 0) + 1} {labels.of} {photos.length}{current.credit ? ` · ${labels.credit}: ${current.credit}` : ""}</span>
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => show((index ?? 0) + 1)}>{labels.next}</button>
+              <button type="button" className="btn btn-outline btn-sm disabled:opacity-50" disabled={photos.length < 2} onClick={() => show((index ?? 0) - 1)}>{labels.prev}</button>
+              <span role="status" className="text-ink-muted">{(index ?? 0) + 1} {labels.of} {photos.length}{current.credit ? ` · ${labels.credit}: ${current.credit}` : ""}</span>
+              <button type="button" className="btn btn-outline btn-sm disabled:opacity-50" disabled={photos.length < 2} onClick={() => show((index ?? 0) + 1)}>{labels.next}</button>
             </div>
           </>
         )}

@@ -190,3 +190,16 @@ test("login rate limit: the 6th wrong attempt for one username is refused", asyn
   for (let i = 0; i < 6; i++) await login(page, "nobody.here", ip);
   await expect(page.getByRole("alert").filter({ hasText: "Too many attempts" })).toBeVisible();
 });
+
+test("audit CSV keeps the visible action and table filters", async ({ page }) => {
+  await login(page, "superadmin");
+  await page.goto("/admin/audit-logs?action=LOGIN&table=session");
+  await expect(page.getByText("LOGIN", { exact: true }).last()).toBeVisible();
+  const href = await page.getByRole("link", { name: "Export CSV" }).getAttribute("href");
+  expect(href).toBe("/admin/export/audit-logs?action=LOGIN&table=session");
+  const response = await page.request.get(href!);
+  expect(response.ok()).toBeTruthy();
+  const csv = await response.text();
+  expect(csv).toContain("LOGIN");
+  expect(csv).not.toMatch(/USER_CREATED|PERMISSIONS_SET/);
+});

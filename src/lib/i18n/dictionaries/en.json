@@ -110,6 +110,7 @@
     "view": "Ramadan calendar"
   },
   "gallery": {
+    "filterLabel": "Filter photos",
     "title": "Gallery",
     "eyebrow": "The masjid",
     "heading": "Around Jamia Masjid",

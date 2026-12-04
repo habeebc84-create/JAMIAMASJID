@@ -2,8 +2,8 @@
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 · Supabase (Auth, Postgres, Storage, RLS) · Zod · PWA · en / te / ur / ar (RTL for ur, ar).
 
-**Status: local build only.** Nothing from this work has been pushed or deployed.
-- The public site runs fully from verified local data (`src/lib/data/seed.ts`) and the four real photos in `public/media/` (see docs/PHOTO-CREDITS.md).
+**Public website:** https://jamiamasjid-swart.vercel.app/
+- The public site can run from verified local data (`src/lib/data/seed.ts`) and the real photos in `public/media/` (see docs/PHOTO-CREDITS.md).
 - The admin has been tested only in **fixture mode** and against the database rules in PGlite. It is **untested against a live Supabase project.**
 
 ## Run locally
@@ -67,5 +67,5 @@ Steps are in **docs/SETUP.md**, in short:
 5. Run `node scripts/provision-super-admin.mjs` once.
 6. Create the other accounts from /admin/users.
 
-## Deploy (not done — needs the owner's explicit go-ahead)
-Free-first: Vercel Hobby (the existing project) or Cloudflare Pages/Workers. Set the env vars from `.env.example` in the host. `SUPABASE_SERVICE_ROLE_KEY` is server-only.
+## Deployment and release checks
+The existing site is hosted on Vercel. For a custom domain, set `NEXT_PUBLIC_SITE_URL` to the public HTTPS origin. Set the other variables from `.env.example` in the host. See [feature review and staging checklist](docs/FEATURE-REVIEW.md) before promoting admin or payment changes. `SUPABASE_SERVICE_ROLE_KEY` is server-only.

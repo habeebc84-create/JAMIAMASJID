@@ -19,10 +19,12 @@ export function matchLocale(acceptLanguage: string | null | undefined): Locale {
   const ranked = acceptLanguage
     .split(",")
     .map((part) => {
-      const [tag, q] = part.trim().split(";q=");
-      return { tag: tag.toLowerCase(), q: q ? Number(q) : 1 };
+      const [tag, ...params] = part.split(";").map((v) => v.trim().toLowerCase());
+      const weight = params.find((v) => /^q\s*=/.test(v));
+      const q = weight === undefined ? 1 : Number(weight.split("=")[1]);
+      return { tag, q };
     })
-    .filter((x) => x.tag && !Number.isNaN(x.q))
+    .filter((x) => x.tag && x.q > 0 && x.q <= 1)
     .sort((a, b) => b.q - a.q);
   for (const { tag } of ranked) {
     const base = tag.split("-")[0];

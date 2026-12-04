@@ -217,3 +217,40 @@ test("no endless automatic motion (WCAG 2.2.2)", async ({ page }) => {
   }).length);
   expect(endless).toBe(0);
 });
+
+test("prayer countdown labels estimates; locale switch keeps location in page", async ({ page }) => {
+  await page.goto("/en/prayer-times?view=week#prayers");
+  await expect(page.getByText(/\(Approx\.\)/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Language" }).first().selectOption("te");
+  await expect(page).toHaveURL(/\/te\/prayer-times\?view=week#prayers$/);
+});
+
+test("offline navigation never replays a prayer timetable or donation details", async ({ page, context }) => {
+  await page.goto("/en/prayer-times");
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await page.goto("/en/donate");
+  await context.setOffline(true);
+  try {
+    for (const route of ["/en/prayer-times", "/en/donate"]) {
+      await page.goto(route);
+      await expect(page.getByText(/You are offline/)).toBeVisible();
+    }
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("gallery lightbox supports arrows, position announcements, and focus return", async ({ page }) => {
+  await page.goto("/en/gallery");
+  const thumb = page.getByRole("button", { name: /open photo/i }).first();
+  await thumb.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText(/^1 /);
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("status")).toContainText(/^2 /);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(thumb).toBeFocused();
+});

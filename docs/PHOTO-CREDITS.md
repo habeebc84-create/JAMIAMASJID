@@ -13,13 +13,7 @@ The files are in `public/media/`, re-encoded with no EXIF/GPS metadata. The regi
 | about-doorway | doorway-interior.jpg | 844×635 | Carved interior doorway | Supplied by the site owner | **Published at owner's request (1 Dec 2026)**; photographer credit still to add |
 
 ## Production safety net
-`src/lib/data/media.ts` (`bundledPhotoVisible`) handles the three "requested" photos:
-- On a **production** deployment (`VERCEL_ENV=production`), they are replaced by the labelled "Photo coming soon" placeholder.
-- Locally and on preview deployments, they still show, so the committee can review the layout.
-
-When the photographer agrees:
-1. Change `permission` to `"granted"`.
-2. Set `credit` to the photographer's name, exactly as they want it shown.
+`src/lib/data/media.ts` (`bundledPhotoVisible`) shows a labelled placeholder if the original file is missing, or if its permission is not marked granted on a production deployment. The four images listed above are marked granted in the register and shown on production. The three photographer credits noted above are still outstanding; add them once confirmed. Newly uploaded photos still require recorded permission before publication.
 
 Unit test: `tests/unit/admin.test.ts` → "bundled photo production safety net". It also checks that no mockup credit is present.
 

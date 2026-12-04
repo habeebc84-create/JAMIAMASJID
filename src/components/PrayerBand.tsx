@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { localeMeta, type Locale } from "@/lib/i18n/config";
 import { SITE } from "@/lib/site";
-import { DAILY_PRAYERS, istDateString, timesWithEstimates, to12h, type PrayerOverride, type PrayerSchedule, type PrayerTime } from "@/lib/prayer";
+import { DAILY_PRAYERS, istDateString, timesWithEstimates, timesForDate, addDays, weekdayOf, to12h, type PrayerOverride, type PrayerSchedule, type PrayerTime } from "@/lib/prayer";
 import { NextPrayer } from "./client/NextPrayer";
 import { IconDome, IconInfo } from "./icons";
 
@@ -33,7 +33,8 @@ export function PrayerBand({
   const now = new Date();
   const today = istDateString(now);
   const { times, estimated } = timesWithEstimates(schedules, overrides, today, now, SITE.geo);
-  const anyConfirmed = [...DAILY_PRAYERS, "jumuah" as const].some((k) => times[k].adhan || times[k].jamaat);
+  const friday = addDays(today, (5 - weekdayOf(today) + 7) % 7);
+  const jumuah = friday === today ? times.jumuah : timesForDate(schedules, overrides, friday, now).times.jumuah;
   const H = headingLevel;
   const htmlLang = localeMeta[locale].htmlLang;
 
@@ -68,16 +69,11 @@ export function PrayerBand({
                   <IconInfo size={18} className="shrink-0 text-accent" /> {d.prayer.estimatedNote}
                 </p>
               )}
-              {!anyConfirmed && estimated.length === 0 && (
-                <p className="m-0 flex items-center gap-2 text-sm">
-                  <IconInfo size={18} className="text-accent" /> {d.prayer.awaiting}
-                </p>
-              )}
               <div className="flex items-center gap-3 rounded-full border border-[var(--band-line)] px-4 py-1.5 text-sm">
                 <IconDome size={18} className="text-accent" />
                 <strong className="font-display text-lg">{d.prayer.jumuah}</strong>
                 <span className="text-band-muted">({d.prayer.fridayPrayer})</span>
-                <TimeCell t={times.jumuah} d={d} />
+                <TimeCell t={jumuah} d={d} />
               </div>
             </div>
           </div>
@@ -90,7 +86,7 @@ export function PrayerBand({
           overrides={overrides}
           htmlLang={htmlLang}
           compact
-          labels={{ today: d.prayer.today, now: d.prayer.now, next: d.prayer.next, in: d.prayer.in, noNext: d.prayer.noNext, fajr: d.prayer.fajr, dhuhr: d.prayer.dhuhr, asr: d.prayer.asr, maghrib: d.prayer.maghrib, isha: d.prayer.isha, jumuah: d.prayer.jumuah }}
+          labels={{ today: d.prayer.today, now: d.prayer.now, next: d.prayer.next, in: d.prayer.in, noNext: d.prayer.noNext, approx: d.prayer.approx, adhan: d.prayer.adhan, jamaat: d.prayer.jamaat, fajr: d.prayer.fajr, dhuhr: d.prayer.dhuhr, asr: d.prayer.asr, maghrib: d.prayer.maghrib, isha: d.prayer.isha, jumuah: d.prayer.jumuah }}
         />
         <p className="m-0 mt-1 text-xs text-ink-muted">
           {d.prayer.lastUpdated}: {updatedAt ? new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(updatedAt)) : d.prayer.notUpdated}

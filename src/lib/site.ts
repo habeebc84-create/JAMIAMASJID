@@ -3,6 +3,21 @@
  * that the masjid committee has not confirmed. Unconfirmed details live in the
  * database as drafts and stay unpublished until approved.
  */
+const productionSite = "https://jamiamasjid-swart.vercel.app";
+
+function siteOrigin() {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    const url = new URL(configured);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+      throw new Error("NEXT_PUBLIC_SITE_URL must be an HTTP(S) site URL without credentials.");
+    }
+    // Public previews should still advertise the canonical production host.
+    if (process.env.VERCEL !== "1" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return url.origin;
+  }
+  return process.env.VERCEL === "1" ? productionSite : "http://localhost:3000";
+}
+
 export const SITE = {
   name: "Jamia Masjid",
   nameTe: "జామియా మాస్జిద్",
@@ -24,5 +39,5 @@ export const SITE = {
   mapsEmbedUrl:
     "https://www.google.com/maps?q=13.9134632,78.7607925&z=17&output=embed",
   timeZone: "Asia/Kolkata",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: siteOrigin(),
 } as const;

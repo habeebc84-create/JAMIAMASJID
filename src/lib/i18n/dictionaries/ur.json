@@ -16,7 +16,8 @@
   "education": { "title": "اسلامی تعلیم", "empty": "ابھی کوئی پروگرام شائع نہیں ہوا۔" },
   "community": { "title": "سماجی خدمت", "titleNight": "سماجی خدمات", "cta": "ہمارے اقدامات" },
   "ramadan": { "title": "رمضان کیلنڈر", "sehri": "سحری", "iftar": "افطار", "taraweeh": "تراویح" },
-  "gallery": { "title": "تصاویر", "all": "سب", "comingSoon": "تصویر جلد آئے گی", "close": "بند کریں", "prev": "پچھلی", "next": "اگلی" },
+  "gallery": {
+    "filterLabel": "تصاویر فلٹر کریں", "title": "تصاویر", "all": "سب", "comingSoon": "تصویر جلد آئے گی", "close": "بند کریں", "prev": "پچھلی", "next": "اگلی" },
   "donate": { "title": "اپنی مسجد کی مدد کریں", "cta": "عطیہ", "ctaNight": "ابھی عطیہ دیں", "pageTitle": "عطیہ", "pendingTitle": "عطیہ کی تفصیلات کی تصدیق جاری ہے" },
   "visit": { "title": "جامع مسجد تشریف لائیں", "address": "پتہ", "directions": "راستہ", "openMaps": "گوگل میپس میں کھولیں", "loadMap": "نقشہ دکھائیں" },
   "footer": { "quick": "فوری روابط", "privacy": "رازداری کی پالیسی", "credits": "تصاویر کے حقوق", "backToTop": "اوپر جائیں" },

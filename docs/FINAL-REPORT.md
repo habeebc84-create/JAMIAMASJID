@@ -1,6 +1,6 @@
 # Final report: Jamia Masjid, Devapatla (photos + 4-role admin + playbook pass)
 
-Date: 1 Dec 2026 (IST). **Nothing in this round has been pushed or deployed.** The live repo/Vercel is still at the earlier pushed commits (d19fd49a / 5b340d20). All work is local in `~/workspace/jamia-masjid`.
+Historical report dated 1 Dec 2026 (IST). See [feature review](FEATURE-REVIEW.md) for current release checks and [photo register](PHOTO-CREDITS.md) for current photo status.
 
 ## What was done
 ### A. Real photos
@@ -8,7 +8,7 @@ Date: 1 Dec 2026 (IST). **Nothing in this round has been pushed or deployed.** T
 - They are used in the hero (Day = his own exterior photo, Night = gate at night) and on the About page (entrance, doorway).
 - Each photo has written alt text and a credit + permission register (`MEDIA_REGISTER`, docs/PHOTO-CREDITS.md).
 - The credits printed in the mockups are **not** reproduced. A unit test fails if that name ever appears.
-- Production safety net: the three photos still awaiting photographer permission switch to the labelled placeholder on a production deployment, until their permission is recorded as granted. They still show locally and on previews.
+- Production safety net: bundled images that are missing or lack a granted flag are replaced with labelled placeholders in production. All four listed photos are shown; three photographer credits still need confirmation.
 
 ### B. Multi-role admin (owner's 15-section spec)
 - **Roles.** Super Admin / Imam / Treasurer / Editor. A designation is only a permission template. Per-user permissions use the actions View, Create, Edit, Delete, Approve, Publish and Export, with Select All / Deselect All / Apply Role Template. User Management, Permissions, Security & Settings and Audit Logs are Super-Admin-only and locked in the matrix.

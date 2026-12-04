@@ -3,7 +3,7 @@ import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/server";
 import { LOCAL_DATA, MEDIA_REGISTER } from "./seed";
 import { bundledPhotoVisible } from "./media";
-import type { SiteData, MediaAsset, Localised } from "./types";
+import type { SiteData, MediaAsset, Localised, MosqueEvent } from "./types";
 import { emptyTimes, type PrayerKey, type PrayerSchedule, type PrayerOverride } from "@/lib/prayer";
 
 type Row = Record<string, unknown>;
@@ -33,6 +33,29 @@ function mapSchedule(r: Row): PrayerSchedule {
   };
 }
 
+function mapEvent(e: Row): MosqueEvent {
+  return {
+    id: String(e.id), slug: String(e.slug), category: e.category as MosqueEvent["category"],
+    title: loc(e.title), description: loc(e.description),
+    startsAt: String(e.starts_at), endsAt: str(e.ends_at), location: str(e.location),
+  };
+}
+
+/** A published permalink stays available even after the event leaves the upcoming list. */
+export const getPublicEvent = cache(async (slug: string): Promise<MosqueEvent | null> => {
+  const localEvent = () => LOCAL.events.find((event) => event.slug === slug) ?? null;
+  const db = createPublicClient();
+  if (!db) return localEvent();
+  try {
+    const { data, error } = await db.from("events").select("*").eq("status", "published").eq("slug", slug).maybeSingle();
+    if (error) throw error;
+    return data ? mapEvent(data) : null;
+  } catch (error) {
+    console.error("[data] Public event lookup failed:", error);
+    return localEvent();
+  }
+});
+
 /**
  * Loads all public content. Uses Supabase (anon key, RLS-filtered) when configured,
  * otherwise the verified-only local fallback. Any Supabase error falls back to local
@@ -42,12 +65,15 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
   const db = createPublicClient();
   if (!db) return LOCAL;
   try {
+    const now = new Date().toISOString();
     const [settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay] = await Promise.all([
       db.from("mosque_settings").select("*").eq("id", 1).maybeSingle(),
       db.from("prayer_schedules").select("*"),
       db.from("prayer_overrides").select("*").in("prayer", ["fajr", "dhuhr", "asr", "maghrib", "isha", "jumuah"]),
       db.from("announcements").select("*").order("published_at", { ascending: false }).limit(20),
-      db.from("events").select("*").order("starts_at", { ascending: true }).limit(50),
+      db.from("events").select("*").eq("status", "published")
+        .or(`ends_at.gte.${now},and(ends_at.is.null,starts_at.gte.${now})`)
+        .order("starts_at", { ascending: true }).limit(50),
       db.from("educational_programmes").select("*").limit(50),
       db.from("community_services").select("*").limit(50),
       db.from("media_assets").select("*").limit(100),
@@ -111,16 +137,7 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
         expiresAt: str(a.expires_at),
         attachmentUrl: null,
       })),
-      events: ((events.data ?? []) as Row[]).map((e) => ({
-        id: String(e.id),
-        slug: String(e.slug),
-        category: e.category as "community",
-        title: loc(e.title),
-        description: loc(e.description),
-        startsAt: String(e.starts_at),
-        endsAt: str(e.ends_at),
-        location: str(e.location),
-      })),
+      events: ((events.data ?? []) as Row[]).map(mapEvent),
       programmes: ((edu.data ?? []) as Row[]).map((e) => ({
         id: String(e.id),
         area: e.area as "quran",

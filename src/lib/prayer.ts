@@ -5,8 +5,8 @@
  * India Standard Time is a fixed UTC+05:30 offset with no daylight saving, so
  * converting a wall-clock IST time to an instant is exact.
  *
- * Nothing here invents a time: a prayer with no confirmed time is `null` and is
- * skipped by the next-prayer calculation.
+ * Confirmed times are separate from estimates. Callers can opt into labelled
+ * astronomical start times; congregation and Jumu'ah times are never estimated.
  */
 
 import { calcPrayerTimes } from "./prayer-calc";
@@ -162,6 +162,7 @@ export function timesWithEstimates(
 export type NextPrayer = {
   prayer: PrayerKey;
   kind: "jamaat" | "adhan";
+  estimated: boolean;
   date: string;
   time: string;
   at: Date;
@@ -175,10 +176,8 @@ export function prayersForDate(times: PrayerTimes, date: string): PrayerKey[] {
 }
 
 /**
- * Next confirmed prayer strictly after `now`. Uses the Jamaat (congregation) time
- * when confirmed, otherwise the Adhan time. Looks ahead `lookaheadDays` (default 2,
- * which covers the past-midnight case: after Isha the next is tomorrow's Fajr).
- * Returns null when nothing is confirmed.
+ * Earliest upcoming prayer by clock time, preferring a confirmed Jamaat time
+ * for each prayer. If a location is provided, approximate starts can fill gaps.
  */
 export function getNextPrayer(
   now: Date,
@@ -190,16 +189,20 @@ export function getNextPrayer(
   const today = istDateString(now);
   for (let d = 0; d < lookaheadDays; d++) {
     const date = addDays(today, d);
-    const { times } = where ? timesWithEstimates(schedules, overrides, date, now, where) : timesForDate(schedules, overrides, date, now);
+    const { times, estimated } = where
+      ? timesWithEstimates(schedules, overrides, date, now, where)
+      : { ...timesForDate(schedules, overrides, date, now), estimated: [] as DailyPrayer[] };
+    let next: NextPrayer | null = null;
     for (const prayer of prayersForDate(times, date)) {
       const t = times[prayer];
       const time = t.jamaat ?? t.adhan;
       if (!time) continue;
       const at = istInstant(date, time);
-      if (at.getTime() > now.getTime()) {
-        return { prayer, kind: t.jamaat ? "jamaat" : "adhan", date, time, at };
+      if (at > now && (!next || at < next.at)) {
+        next = { prayer, kind: t.jamaat ? "jamaat" : "adhan", estimated: prayer !== "jumuah" && estimated.includes(prayer), date, time, at };
       }
     }
+    if (next) return next;
   }
   return null;
 }

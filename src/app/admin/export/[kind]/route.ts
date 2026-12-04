@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdmin } from "@/lib/admin/context";
+import { auditFilters } from "@/lib/admin/audit-filters";
 import { can, type Module } from "@/lib/permissions";
 import { toCsv } from "@/lib/csv";
 
@@ -85,8 +86,12 @@ ${r.notes ? `<p><strong>Notes:</strong> ${esc(r.notes)}</p>` : ""}
   if (!can(admin.id, spec.module, "export")) return new NextResponse("Forbidden", { status: 403, headers: noStore });
   let q = admin.db.from(spec.table).select(spec.columns.join(","));
   if (spec.date) q = q.gte(spec.date, from).lte(spec.date, to);
-  const actor = z.uuid().safeParse(url.searchParams.get("actor"));
-  if (kind === "audit-logs" && actor.success) q = q.eq("actor", actor.data);
+  if (kind === "audit-logs") {
+    const filters = auditFilters((name) => url.searchParams.get(name));
+    if (filters.actor) q = q.eq("actor", filters.actor);
+    if (filters.action) q = q.eq("action", filters.action);
+    if (filters.table) q = q.eq("table_name", filters.table);
+  }
   const { data, error } = await q.order(spec.order, { ascending: false }).limit(10000);
   if (error) return new NextResponse("Export failed", { status: 500, headers: noStore });
   await admin.db.rpc("log_admin_event", { p_action: "EXPORT", p_table: spec.table, p_detail: { from, to } });

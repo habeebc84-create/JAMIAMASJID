@@ -76,6 +76,13 @@ describe("getNextPrayer", () => {
     expect(n?.at.toISOString()).toBe(ist("2026-12-02", "05:30").toISOString());
   });
 
+  it("uses the earliest clock time if published entries overlap", () => {
+    const s = schedule();
+    s.times.dhuhr.jamaat = "17:00";
+    expect(getNextPrayer(ist("2026-12-01", "14:00"), [s], []))
+      .toMatchObject({ prayer: "asr", time: "16:45", estimated: false });
+  });
+
   it("handles just after midnight (IST date already changed)", () => {
     const n = getNextPrayer(ist("2026-12-02", "00:20"), [schedule()], []);
     expect(n?.prayer).toBe("fajr");
@@ -184,6 +191,6 @@ describe("estimated prayer times (fallback until committee confirms)", () => {
   it("next prayer uses estimates only when asked", () => {
     const now = new Date("2026-12-01T10:00:00Z"); // 15:30 IST
     expect(gnp(now, [], [])).toBeNull();
-    expect(gnp(now, [], [], 2, geo)?.prayer).toBe("asr");
+    expect(gnp(now, [], [], 2, geo)).toMatchObject({ prayer: "asr", kind: "adhan", estimated: true });
   });
 });

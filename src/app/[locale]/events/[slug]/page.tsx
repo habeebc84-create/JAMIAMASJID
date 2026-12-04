@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { resolveLocale } from "@/lib/page";
-import { getSiteData } from "@/lib/data/repository";
+import { pageMetadata, resolveLocale } from "@/lib/page";
+import { getPublicEvent } from "@/lib/data/repository";
 import { pick } from "@/lib/text";
 import { PageShell } from "@/components/Section";
 import type { Metadata } from "next";
@@ -11,15 +11,18 @@ export const revalidate = 300;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/events/[slug]">): Promise<Metadata> {
   const { locale, slug } = await params;
-  const ev = (await getSiteData()).events.find((e) => e.slug === slug);
-  if (!ev || !isLocale(locale)) return { title: "Event" };
-  return { title: pick(ev.title, locale), description: pick(ev.description, locale).slice(0, 160), alternates: { canonical: `/${locale}/events/${slug}` } };
+  if (!isLocale(locale)) return {};
+  const ev = await getPublicEvent(slug);
+  if (!ev) return {};
+  return pageMetadata(params, `/events/${encodeURIComponent(ev.slug)}`, () => ({
+    title: pick(ev.title, locale), description: pick(ev.description, locale).slice(0, 160) || undefined,
+  }));
 }
 
 export default async function EventDetail({ params }: PageProps<"/[locale]/events/[slug]">) {
   const { slug } = await params;
   const { locale, d, htmlLang } = await resolveLocale(params);
-  const ev = (await getSiteData()).events.find((e) => e.slug === slug);
+  const ev = await getPublicEvent(slug);
   if (!ev) notFound();
   const fmt = new Intl.DateTimeFormat(htmlLang, { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Kolkata" });
   return (

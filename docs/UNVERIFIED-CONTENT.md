@@ -1,9 +1,9 @@
 # Content not yet verified
 
-Anything below is shown as an empty state or "to be confirmed". Nothing here has been invented.
+These details still need committee or translator review. Where indicated, clearly labelled estimates or draft translations may appear.
 
 ## Public site
-- **Prayer times.** Daily Adhan + Jamaat and Jumu'ah show "Timings to be confirmed". The committee enters them in Admin → Prayer Times. A blank field stays unconfirmed.
+- **Prayer times.** Committee schedules are entered in Admin → Prayer Times. Until then, the site labels calculated daily start times as estimates. Unconfirmed Jamaat and Jumu'ah times are never estimated.
 - **Ramadan.** Sehri, Iftar and Taraweeh timings. The Ramadan mode toggle is in Admin → Prayer Times.
 - **History.** The founding date and story are not written.
 - **Contact details.** Phone, email, visitor and accessibility information.
@@ -11,7 +11,7 @@ Anything below is shown as an empty state or "to be confirmed". Nothing here has
 - **Activities.** No events, announcements, education programmes or community services are published.
 - **Donations.** No UPI ID, QR or bank details. Donate stays "Pending verification". A second admin must verify payment details (four-eyes check in the DB).
 - **Translations.** Telugu, Urdu and Arabic interface text is a DRAFT and needs a fluent reviewer. No Quranic verses or religious guidance are machine-translated or included.
-- **Photos.** Three of the four still need the photographer's permission. See PHOTO-CREDITS.md.
+- **Photos.** All four bundled photos are shown. Three photographer credits are still to add; see [the photo register](PHOTO-CREDITS.md).
 - **Google Maps rating.** 4.9 from 18 reviews was seen during planning. It is intentionally NOT shown on the site.
 
 **Verified and shown:**

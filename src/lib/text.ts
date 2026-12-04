@@ -4,7 +4,7 @@ import type { Locale } from "@/lib/i18n/config";
 /** Pick the requested locale, then English, then any available value. */
 export function pick(value: Localised | null | undefined, locale: Locale): string {
   if (!value) return "";
-  return value[locale] ?? value.en ?? Object.values(value).find(Boolean) ?? "";
+  return [value[locale], value.en, ...Object.values(value)].find((text) => text?.trim()) ?? "";
 }
 
 /** Events that have not yet ended (server-side, evaluated per request/revalidation). */
