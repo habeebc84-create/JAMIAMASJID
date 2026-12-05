@@ -21,7 +21,12 @@ export function Brand({ locale, size = "md" }: { locale: Locale; d?: Dictionary;
   );
 }
 
-export function Header({ locale, d, donationsVerified }: { locale: Locale; d: Dictionary; donationsVerified: boolean }) {
+export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
+  locale: Locale;
+  d: Dictionary;
+  donationsVerified: boolean;
+  publishedPagePaths: string[];
+}) {
   const items = navItems(locale, d);
   const themeLabels = d.theme;
   const donate = (
@@ -58,7 +63,7 @@ export function Header({ locale, d, donationsVerified }: { locale: Locale; d: Di
 
         <div className="hidden items-center gap-2.5 xl:flex">
           {donate}
-          <LanguageSwitcher current={locale} label={d.nav.language} />
+          <LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />
           <ThemeToggle labels={themeLabels} />
         </div>
 
@@ -67,7 +72,7 @@ export function Header({ locale, d, donationsVerified }: { locale: Locale; d: Di
           <MobileMenu
             items={[...items, { href: `/${locale}/donate`, label: d.nav.donate }]}
             labels={{ menu: d.nav.menu, close: d.nav.closeMenu, nav: d.nav.main }}
-            extras={<LanguageSwitcher current={locale} label={d.nav.language} />}
+            extras={<LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />}
           />
         </div>
       </div>

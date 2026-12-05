@@ -57,6 +57,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const meta = localeMeta[locale];
   const data = await getSiteData();
   const d = getDictionary(locale, data.translations[locale]);
+  const publishedPagePaths = data.content
+    .filter((row) => row.kind === "page")
+    .map((row) => `/${row.locale}/info/${encodeURIComponent(row.slug)}`);
   const banners = data.content.filter((row) => row.kind === "banner" && row.locale === locale);
 
   return (
@@ -67,7 +70,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       <body id="top">
         <a href="#main" className="skip-link">{d.nav.skip}</a>
         <ArchDefs />
-        <Header locale={locale} d={d} donationsVerified={Boolean(data.payment)} />
+        <Header locale={locale} d={d} donationsVerified={Boolean(data.payment)} publishedPagePaths={publishedPagePaths} />
         {!meta.reviewed && (
           <p role="note" className="m-0 border-b border-line bg-surface-2 px-4 py-2 text-center text-sm text-ink-muted">
             {d.meta.translationNotice} <span lang="en">(Draft translation — awaiting native-speaker review.)</span>

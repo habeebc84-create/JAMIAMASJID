@@ -39,6 +39,31 @@ function mapSchedule(r: Row): PrayerSchedule {
   };
 }
 
+function mapEvent(e: Row): SiteData["events"][number] {
+  return {
+    id: String(e.id),
+    slug: String(e.slug),
+    category: e.category as SiteData["events"][number]["category"],
+    title: loc(e.title),
+    description: loc(e.description),
+    startsAt: String(e.starts_at),
+    endsAt: str(e.ends_at),
+    location: str(e.location),
+  };
+}
+
+export const getPublicEvent = cache(async (slug: string) => {
+  const site = await getSiteData();
+  const listed = site.events.find((event) => event.slug === slug);
+  if (listed || site.source !== "supabase") return listed;
+
+  const db = createPublicClient();
+  if (!db) return undefined;
+  const { data, error } = await db.from("events").select("*").eq("slug", slug).maybeSingle();
+  if (error) throw new Error("Could not load event", { cause: error });
+  return data ? mapEvent(data) : undefined;
+});
+
 /**
  * Loads all public content. Uses Supabase (anon key, RLS-filtered) when configured,
  * otherwise the verified-only local fallback. Any Supabase error falls back to local
@@ -131,16 +156,7 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
         expiresAt: str(a.expires_at),
         attachmentUrl: null,
       })),
-      events: ((events.data ?? []) as Row[]).map((e) => ({
-        id: String(e.id),
-        slug: String(e.slug),
-        category: e.category as "community",
-        title: loc(e.title),
-        description: loc(e.description),
-        startsAt: String(e.starts_at),
-        endsAt: str(e.ends_at),
-        location: str(e.location),
-      })),
+      events: ((events.data ?? []) as Row[]).map(mapEvent),
       programmes: ((edu.data ?? []) as Row[]).map((e) => ({
         id: String(e.id),
         area: e.area as "quran",
