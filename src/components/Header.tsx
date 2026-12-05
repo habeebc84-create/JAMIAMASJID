@@ -29,6 +29,11 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
 }) {
   const items = navItems(locale, d);
   const themeLabels = d.theme;
+  const adminSignIn = (
+    <Link href="/admin/login" lang="en" className="btn btn-outline btn-sm whitespace-nowrap">
+      Admin sign in
+    </Link>
+  );
   const donate = (
     <Link
       href={`/${locale}/donate`}
@@ -52,7 +57,7 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
         </div>
 
         <nav aria-label={d.nav.main} className="hidden xl:block">
-          <ul className="flex items-center gap-5">
+          <ul className="flex items-center gap-3 2xl:gap-5">
             {items.map((it) => (
               <li key={it.href}>
                 <ActiveLink href={it.href} exact={it.exact} className="nav-link">{it.label}</ActiveLink>
@@ -62,6 +67,7 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
         </nav>
 
         <div className="hidden items-center gap-2.5 xl:flex">
+          {adminSignIn}
           {donate}
           <LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />
           <ThemeToggle labels={themeLabels} />
@@ -72,7 +78,12 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
           <MobileMenu
             items={[...items, { href: `/${locale}/donate`, label: d.nav.donate }]}
             labels={{ menu: d.nav.menu, close: d.nav.closeMenu, nav: d.nav.main }}
-            extras={<LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />}
+            extras={
+              <>
+                {adminSignIn}
+                <LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />
+              </>
+            }
           />
         </div>
       </div>
