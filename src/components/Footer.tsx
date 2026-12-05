@@ -36,6 +36,7 @@ export function Footer({ locale, d }: { locale: Locale; d: Dictionary }) {
                 {items.map((it) => (
                   <li key={it.href}><Link href={it.href} className="text-[#f5ebd7] no-underline hover:underline">{it.label}</Link></li>
                 ))}
+                <li><Link href="/admin/login" lang="en" className="text-[#f5ebd7] no-underline hover:underline">Admin sign in</Link></li>
               </ul>
             </nav>
             <div className="text-[0.92rem] text-[#e6dcc5]">
