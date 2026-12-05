@@ -150,6 +150,20 @@ test("mobile menu opens, traps Escape, bottom nav visible", async ({ page }) => 
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
+test("page entrance, scroll reveal, and card hover stay separate", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en/about");
+  await expect(page.locator("main")).toHaveCSS("animation-name", "site-enter");
+
+  await page.goto("/en");
+  const card = page.locator(".card-arch-foot").first();
+  await expect(card).not.toHaveClass(/is-visible/);
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toHaveClass(/is-visible/);
+  await card.hover();
+  await expect(card).toHaveCSS("translate", "0px -3px");
+});
+
 test("reduced motion: content visible without animation", async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
   const page = await ctx.newPage();
@@ -160,6 +174,9 @@ test("reduced motion: content visible without animation", async ({ browser }) =>
   expect(hidden).toBe(0);
   const animated = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
   expect(animated).toBe(0);
+  const card = page.locator(".card-arch-foot").first();
+  await card.hover();
+  await expect(card).toHaveCSS("translate", "none");
   await ctx.close();
 });
 

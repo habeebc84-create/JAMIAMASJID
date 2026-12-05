@@ -55,7 +55,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
           {visible.map((item) => {
             const photoIndex = photos.indexOf(item);
             return (
-              <li key={item.id}>
+              <li key={item.id} className="gallery-tile rounded-xl border border-transparent">
                 <figure className="m-0">
                   {item.src ? (
                     <button
@@ -64,7 +64,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
                       aria-label={`${labels.open}: ${item.caption}`}
                       onClick={(e) => { triggerRef.current = e.currentTarget; show(photoIndex); }}
                     >
-                      <Image src={item.src} alt={item.alt} width={item.width ?? 800} height={item.height ?? 600} sizes="(min-width: 1280px) 292px, (min-width: 768px) 25vw, 50vw" className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
+                      <Image src={item.src} alt={item.alt} width={item.width ?? 800} height={item.height ?? 600} sizes="(min-width: 1280px) 292px, (min-width: 768px) 25vw, 50vw" className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:scale-[1.03]" />
                     </button>
                   ) : (
                     <div className="photo-placeholder aspect-[4/3] overflow-hidden rounded-xl" role="img" aria-label={`${item.caption}: ${labels.comingSoon}`}>
