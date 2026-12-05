@@ -12,6 +12,7 @@ import { FIXTURE_COOKIE, FIXTURE_USERS, fixturesEnabled } from "@/lib/admin/fixt
 export type LoginState = { error?: string; ok?: string };
 
 const GENERIC = { error: "Invalid username or password." };
+const AUTH_UNAVAILABLE = { error: "Admin sign-in is temporarily unavailable. Try again or contact the Super Admin." };
 const credentials = z.object({
   username: z.string().trim().toLowerCase().regex(USERNAME_RE),
   password: z.string().min(1).max(128),
@@ -48,12 +49,21 @@ export async function signIn(_prev: LoginState, form: FormData): Promise<LoginSt
   let email = authEmailFor(username);
   const service = createServiceClient();
   if (service) {
-    const { data } = await service.from("profiles").select("auth_email").eq("username", username).maybeSingle();
+    const { data, error } = await service.from("profiles").select("auth_email").eq("username", username).maybeSingle();
+    if (error) {
+      console.error("[admin] Staff sign-in lookup failed:", error.code);
+      return AUTH_UNAVAILABLE;
+    }
     if (data?.auth_email) email = String(data.auth_email);
   }
 
   const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
   if (error) {
+    if (error.status === 429) return { error: "Too many attempts. Wait a few minutes and try again." };
+    if (!error.status || error.status >= 500 || error.code === "bad_jwt") {
+      console.error("[admin] Authentication service failed:", error.code ?? error.status);
+      return AUTH_UNAVAILABLE;
+    }
     if (service) await service.rpc("service_log_failed_login", { p_username: username });
     return GENERIC; // never reveal whether the username exists
   }
@@ -61,9 +71,13 @@ export async function signIn(_prev: LoginState, form: FormData): Promise<LoginSt
   await supabase.rpc("log_admin_event", { p_action: "LOGIN", p_table: "session" });
 
   // same client: it already holds the new session in memory
-  const { data: raw } = await supabase.rpc("my_admin_context");
-  if (!raw) {
+  const { data: raw, error: contextError } = await supabase.rpc("my_admin_context");
+  if (!raw || contextError) {
     await supabase.auth.signOut({ scope: "local" });
+    if (contextError) {
+      console.error("[admin] Staff permissions lookup failed:", contextError.code);
+      return AUTH_UNAVAILABLE;
+    }
     return GENERIC; // an auth user without a provisioned admin profile gets nothing
   }
   const id = toIdentity(raw as Record<string, unknown>);
@@ -117,8 +131,12 @@ export async function changePassword(_prev: LoginState, form: FormData): Promise
 
   const { error } = await supabase.auth.updateUser({ password: next });
   if (error) return { error: "Could not change the password. Try a stronger password." };
-  await service.rpc("service_complete_password_change", { p_user: ctx.id.userId });
-  if (ctx.id.mfaRequired && ctx.id.aal !== "aal2") redirect("/admin/login/mfa");
+  const { error: completionError } = await service.rpc("service_complete_password_change", { p_user: ctx.id.userId });
+  if (completionError) {
+    console.error("[admin] Password change could not be finalized:", completionError.code);
+    return { error: "Your new password was saved, but account setup could not finish. Use the new password as your current password when you retry, or contact the Super Admin." };
+  }
+  if (ctx.id.mfaRequired) redirect("/admin/login/mfa");
   redirect("/admin?password_changed=1");
 }
 

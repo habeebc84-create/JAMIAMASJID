@@ -194,5 +194,6 @@ export async function publishReport(_p: ActionState, form: FormData): Promise<Ac
   const { error } = await ctx.db.rpc("publish_financial_report", { p_id: id.data });
   if (error) return dbError(error.message);
   revalidatePath("/admin/reports");
+  revalidatePath("/[locale]/donate", "page");
   return { ok: "Report published (totals only appear on the website if “Show financial summaries” is switched on in Settings)." };
 }

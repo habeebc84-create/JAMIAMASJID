@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isLocale, matchLocale } from "@/lib/i18n/config";
+import { supabaseEnv } from "@/lib/supabase/env";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -8,11 +9,10 @@ export async function proxy(request: NextRequest) {
   // Admin: refresh the Supabase session cookie. Authorisation itself is enforced
   // server-side in the admin layout, every server action and by RLS.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const env = supabaseEnv();
     let response = NextResponse.next({ request });
-    if (url && key) {
-      const supabase = createServerClient(url, key, {
+    if (env) {
+      const supabase = createServerClient(env.url, env.anonKey, {
         cookies: {
           getAll: () => request.cookies.getAll(),
           setAll: (list) => {
