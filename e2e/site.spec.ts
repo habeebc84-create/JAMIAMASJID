@@ -125,6 +125,7 @@ test("prayer data honesty: estimates are labelled, Jamaat/Jumu'ah stay TBC", asy
   const band = await page.locator("#prayers ul").innerText();
   expect(band).toMatch(/Approx\./);
   expect(band).not.toMatch(/Jamaat/);
+  await expect(page.locator("#prayers p[aria-live=off]")).toContainText("(Approx.)");
 });
 
 test("no rating, donate pending, no fake UPI", async ({ page }) => {

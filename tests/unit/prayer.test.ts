@@ -184,6 +184,7 @@ describe("estimated prayer times (fallback until committee confirms)", () => {
   it("next prayer uses estimates only when asked", () => {
     const now = new Date("2026-12-01T10:00:00Z"); // 15:30 IST
     expect(gnp(now, [], [])).toBeNull();
-    expect(gnp(now, [], [], 2, geo)?.prayer).toBe("asr");
+    expect(gnp(now, [], [], 2, geo)).toMatchObject({ prayer: "asr", estimated: true });
+    expect(gnp(now, [schedule()], [], 2, geo)).toMatchObject({ prayer: "asr", estimated: false });
   });
 });

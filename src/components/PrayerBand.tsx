@@ -90,7 +90,7 @@ export function PrayerBand({
           overrides={overrides}
           htmlLang={htmlLang}
           compact
-          labels={{ today: d.prayer.today, now: d.prayer.now, next: d.prayer.next, in: d.prayer.in, noNext: d.prayer.noNext, fajr: d.prayer.fajr, dhuhr: d.prayer.dhuhr, asr: d.prayer.asr, maghrib: d.prayer.maghrib, isha: d.prayer.isha, jumuah: d.prayer.jumuah }}
+          labels={{ today: d.prayer.today, now: d.prayer.now, next: d.prayer.next, in: d.prayer.in, noNext: d.prayer.noNext, approx: d.prayer.approx, fajr: d.prayer.fajr, dhuhr: d.prayer.dhuhr, asr: d.prayer.asr, maghrib: d.prayer.maghrib, isha: d.prayer.isha, jumuah: d.prayer.jumuah }}
         />
         <p className="m-0 mt-1 text-xs text-ink-muted">
           {d.prayer.lastUpdated}: {updatedAt ? new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(updatedAt)) : d.prayer.notUpdated}
