@@ -369,3 +369,33 @@ html[data-theme="night"] .badge-bad { background: #4a1f1b; color: #ffd6d1; borde
 .skeleton { background: linear-gradient(90deg, var(--surface-2), var(--bg-soft), var(--surface-2)); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; border-radius: 10px; }
 @keyframes skel { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+.page-loading-mark::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent-text);
+  border-radius: 50%;
+}
+
+.page-loading-label > :not([lang="en"]),
+html:is(:lang(te), :lang(ur), :lang(ar)) .page-loading-label > [lang="en"] {
+  display: none;
+}
+
+html:lang(te) .page-loading-label > [lang="te"],
+html:lang(ur) .page-loading-label > [lang="ur"],
+html:lang(ar) .page-loading-label > [lang="ar"] {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-loading-mark::after {
+    animation: page-loading-spin 1.15s linear 4;
+  }
+}
+
+@keyframes page-loading-spin {
+  to { transform: rotate(1turn); }
+}
