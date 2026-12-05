@@ -3,11 +3,13 @@ import { usePathname } from "next/navigation";
 import { locales, localeMeta, type Locale } from "@/lib/i18n/config";
 import { IconGlobe } from "@/components/icons";
 
-/** Native <select> + real links: works with keyboard, screen readers and without JS (noscript list). */
-export function LanguageSwitcher({ current, label }: { current: Locale; label: string }) {
+export function LanguageSwitcher({ current, label, publishedPagePaths }: {
+  current: Locale;
+  label: string;
+  publishedPagePaths: string[];
+}) {
   const pathname = usePathname() ?? `/${current}`;
-  const rest = pathname.replace(/^\/(en|te|ur|ar)(?=\/|$)/, "");
-  const hrefFor = (l: Locale) => `/${l}${rest}`;
+  const rest = pathname.slice(current.length + 1);
 
   return (
     <label className="relative inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong ps-3 pe-2 text-sm text-ink hover:bg-surface-2">
@@ -18,7 +20,9 @@ export function LanguageSwitcher({ current, label }: { current: Locale; label: s
         onChange={(e) => {
           const next = e.target.value as Locale;
           document.cookie = `jm-locale=${next}; path=/; max-age=31536000; samesite=lax`;
-          window.location.assign(hrefFor(next));
+          const path = `/${next}${rest}`;
+          const hasTranslation = !rest.startsWith("/info/") || publishedPagePaths.includes(path);
+          window.location.assign(hasTranslation ? path + window.location.search + window.location.hash : `/${next}`);
         }}
         className="cursor-pointer appearance-none bg-transparent py-1.5 pe-5 text-sm outline-none"
       >
