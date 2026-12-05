@@ -66,8 +66,8 @@ export const getPublicEvent = cache(async (slug: string) => {
 
 /**
  * Loads all public content. Uses Supabase (anon key, RLS-filtered) when configured,
- * otherwise the verified-only local fallback. Any Supabase error falls back to local
- * data rather than showing a broken page — the error is logged server-side only.
+ * otherwise the verified-only local fallback. A failed query leaves its own section
+ * empty while successful queries continue to supply published data.
  */
 export const getSiteData = cache(async (): Promise<SiteData> => {
   const db = createPublicClient();
@@ -89,17 +89,17 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
       db.from("committee_members").select("id,full_name,position").eq("show_publicly", true).eq("consent_to_publish", true).order("sort_order").order("id"),
       db.rpc("public_financial_summary"),
     ]);
-    const firstError = [settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay].find((r) => r.error)?.error;
-    if (firstError) throw firstError;
+    const reads = { settings, schedules, overrides, announcements: ann, events, education: edu,
+      services: svc, media, purposes, payment: pay, content, translations, committee, summaries };
+    for (const [section, result] of Object.entries(reads)) {
+      if (result.error) console.error(`[data] Public ${section} unavailable:`, result.error.message);
+    }
 
     const publicTranslations: SiteData["translations"] = {};
     for (const row of translations.data ?? []) {
       if (!isLocale(row.locale) || typeof row.key !== "string" || typeof row.value !== "string") continue;
       const values = publicTranslations[row.locale] ??= Object.create(null);
       values[row.key] = row.value;
-    }
-    for (const result of [content, translations, committee, summaries]) {
-      if (result.error) console.error("[data] Optional public content unavailable:", result.error.message);
     }
 
     const s = (settings.data ?? {}) as Row;

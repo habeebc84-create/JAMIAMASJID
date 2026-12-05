@@ -73,6 +73,7 @@ export async function saveRecord(_prev: ActionState, form: FormData): Promise<Ac
   if (error) return dbError(error.message);
   if (mod.id === "prayers") await ctx.db.from("mosque_settings").update({ prayer_times_updated_at: new Date().toISOString() }).eq("id", 1);
   revalidatePath("/", "layout");
+  if (mod.id === "pages") revalidatePath("/sitemap.xml");
   redirect(`${mod.path}?saved=${mod.id}#${mod.id}`);
 }
 
@@ -89,5 +90,6 @@ export async function deleteRecord(_prev: ActionState, form: FormData): Promise<
   const { error } = await q;
   if (error) return dbError(error.message);
   revalidatePath("/", "layout");
+  if (mod.id === "pages") revalidatePath("/sitemap.xml");
   return { ok: "Deleted." };
 }

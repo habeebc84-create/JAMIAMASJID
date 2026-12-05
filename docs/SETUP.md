@@ -28,7 +28,8 @@ In the SQL editor, run in order:
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | the live URL | no |
 | `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API | no |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API | public by design (RLS protects data) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys | public by design (RLS protects data) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Legacy alternative to the publishable key | public by design (RLS protects data) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → service_role | **YES — server only, never `NEXT_PUBLIC_`, never in chat or git** |
 | `ADMIN_AUTH_EMAIL_DOMAIN` | keep `staff.jamia-masjid.invalid` | no |
 
