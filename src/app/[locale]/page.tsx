@@ -56,14 +56,14 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               <Link href="#visit" className="btn btn-outline"><IconPin size={19} />{d.hero.ctaVisit}</Link>
             </div>
           </div>
-          {/* arch photo */}
+          {/* Account for the cover crop and parallax zoom in the requested image widths. */}
           <div className="order-1 lg:order-2">
             <div className="day-only">
-              <ArchPhoto asset={slot(data, "hero")} labels={photoLabels} sizes="(max-width:1024px) 92vw, 46vw" priority className="mx-auto aspect-[1.25] w-full max-w-[640px] max-lg:aspect-[1.35]" />
+              <ArchPhoto asset={slot(data, "hero")} labels={photoLabels} sizes="(min-width: 1280px) 913px, (min-width: 1024px) 74vw, min(133vw, 854px)" priority className="mx-auto aspect-[1.25] w-full max-w-[640px] max-lg:aspect-[1.35]" />
               <Credit asset={slot(data, "hero")} className="mt-2" />
             </div>
             <div className="night-only">
-              <ArchPhoto asset={slot(data, "hero-night")} labels={photoLabels} sizes="(max-width:1024px) 92vw, 46vw" eager className="mx-auto aspect-[1.6] w-full max-w-[760px]" />
+              <ArchPhoto asset={slot(data, "hero-night")} labels={photoLabels} sizes="(min-width: 1280px) 640px, (min-width: 1024px) 54vw, min(108vw, 821px)" eager className="mx-auto aspect-[1.6] w-full max-w-[760px]" />
               <Credit asset={slot(data, "hero-night")} className="mt-2" />
             </div>
           </div>
@@ -71,7 +71,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           <div className="night-only order-3 hidden lg:block">
             <figure className="m-0">
               <div className="relative aspect-[0.78] overflow-hidden rounded-[22px] border-2 border-[var(--accent)] shadow-[var(--glow)]">
-                <PhotoFill asset={slot(data, "about-entrance")} labels={photoLabels} sizes="16vw" eager />
+                <PhotoFill asset={slot(data, "about-entrance")} labels={photoLabels} sizes="(min-width: 1280px) 300px, 25vw" eager />
               </div>
               <Credit asset={slot(data, "about-entrance")} className="mt-2 text-[0.72rem] leading-snug" />
             </figure>

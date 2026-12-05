@@ -64,7 +64,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
                       aria-label={`${labels.open}: ${item.caption}`}
                       onClick={(e) => { triggerRef.current = e.currentTarget; show(photoIndex); }}
                     >
-                      <Image src={item.src} alt={item.alt} width={item.width ?? 800} height={item.height ?? 600} sizes="(max-width:768px) 50vw, 25vw" className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
+                      <Image src={item.src} alt={item.alt} width={item.width ?? 800} height={item.height ?? 600} sizes="(min-width: 1280px) 292px, (min-width: 768px) 25vw, 50vw" className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
                     </button>
                   ) : (
                     <div className="photo-placeholder aspect-[4/3] overflow-hidden rounded-xl" role="img" aria-label={`${item.caption}: ${labels.comingSoon}`}>
@@ -102,7 +102,16 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
               <p className="m-0 font-display text-xl text-heading">{current.caption}</p>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => setIndex(null)}>{labels.close}</button>
             </div>
-            <Image src={current.src} alt={current.alt} width={current.width ?? 1600} height={current.height ?? 1200} sizes="94vw" className="max-h-[68vh] w-full rounded-lg object-contain" />
+            <Image
+              src={current.src}
+              alt={current.alt}
+              width={current.width ?? 1600}
+              height={current.height ?? 1200}
+              sizes="(min-width: 1022px) 926px, calc(94vw - 34px)"
+              quality={90}
+              unoptimized={current.src.startsWith("/media/")}
+              className="mx-auto h-auto max-h-[68vh] max-w-full rounded-lg object-contain"
+            />
             <div className="mt-3 flex items-center justify-between gap-3 text-sm">
               <button type="button" className="btn btn-outline btn-sm" onClick={() => show((index ?? 0) - 1)}>{labels.prev}</button>
               <span className="text-ink-muted">{(index ?? 0) + 1} {labels.of} {photos.length}{current.credit ? ` · ${labels.credit}: ${current.credit}` : ""}</span>

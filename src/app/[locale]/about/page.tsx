@@ -31,7 +31,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
         </div>
         <figure className="m-0">
           <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-card-line">
-            <PhotoFill asset={doorway} labels={labels} sizes="(max-width:1024px) 92vw, 40vw" />
+            <PhotoFill asset={doorway} labels={labels} sizes="(min-width: 1280px) 900px, (min-width: 1024px) 75vw, 160vw" />
           </div>
           <Credit asset={doorway} className="mt-2" />
         </figure>

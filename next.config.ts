@@ -47,6 +47,7 @@ const nextConfig: NextConfig = {
   env: { JM_BUNDLED_MEDIA: bundledMedia.join(",") },
   images: {
     formats: ["image/avif", "image/webp"],
+    qualities: [75, 90],
     remotePatterns: supabaseOrigin
       ? [{ protocol: "https", hostname: new URL(supabaseOrigin).hostname, pathname: "/storage/v1/object/**" }]
       : [],

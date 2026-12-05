@@ -13,6 +13,7 @@ export function PhotoFill({ asset, labels, sizes, priority = false, eager = fals
         alt={asset.alt}
         fill
         sizes={sizes}
+        quality={90}
         priority={priority}
         loading={priority ? undefined : eager ? "eager" : "lazy"}
         className="object-cover"
