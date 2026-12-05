@@ -29,16 +29,17 @@ export function getDictionary(locale: Locale, overrides?: Record<string, string>
     dict = deepMerge(en, overlay);
     cache.set(locale, dict);
   }
-  if (overrides && Object.keys(overrides).length) {
-    // reviewed DB translations ("prayer.title" → value)
-    const nested: Json = {};
-    for (const [path, value] of Object.entries(overrides)) {
-      const parts = path.split(".");
-      let node = nested;
-      parts.slice(0, -1).forEach((p) => (node = (node[p] ??= {}) as Json));
-      node[parts[parts.length - 1]] = value;
+  return overrides ? applyTranslations(dict, overrides) : dict;
+}
+
+function applyTranslations<T>(base: T, overrides: Record<string, string>, prefix = ""): T {
+  const entries = Object.entries(base as Json).map(([key, current]) => {
+    const path = prefix + key;
+    if (current && typeof current === "object" && !Array.isArray(current)) {
+      return [key, applyTranslations(current, overrides, path + ".")];
     }
-    return deepMerge(dict, nested);
-  }
-  return dict;
+    const value = Object.hasOwn(overrides, path) ? overrides[path] : undefined;
+    return [key, typeof current === "string" && value?.trim() ? value : current];
+  });
+  return Object.fromEntries(entries) as T;
 }

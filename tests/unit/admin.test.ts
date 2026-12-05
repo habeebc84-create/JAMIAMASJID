@@ -241,3 +241,15 @@ describe("bundled photo production safety net", () => {
     });
   });
 });
+
+describe("published dictionary translations", () => {
+  it("overrides only existing strings without changing the cached dictionary", () => {
+    const original = getDictionary("en");
+    const overrides = JSON.parse('{"hero.titleDay":"Reviewed text","hero":"Invalid","constructor.prototype.polluted":"Invalid","hero.unknown":"Invalid"}');
+    const translated = getDictionary("en", overrides);
+    expect(translated.hero.titleDay).toBe("Reviewed text");
+    expect(translated.hero).not.toHaveProperty("unknown");
+    expect(getDictionary("en")).toEqual(original);
+    expect(getDictionary("en").hero.titleDay).not.toBe("Reviewed text");
+  });
+});

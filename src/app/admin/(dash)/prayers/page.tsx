@@ -16,7 +16,7 @@ export default async function PrayersPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Prayer Timings"
-        intro="Only committee-approved times. A blank time shows as “Timings to be confirmed” on the public site — never guess a time. Published timetables appear on the website automatically."
+        intro="Enter committee-approved timings. The public site labels calculated starts as approximate when no confirmed time is available. Published timetables appear on the website automatically."
       >
         {can(ctx.id, "prayers", "export") && <a className="btn btn-outline btn-sm" href="/admin/export/prayers">Export CSV</a>}
       </PageHeader>

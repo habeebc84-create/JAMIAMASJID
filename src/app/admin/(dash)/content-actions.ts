@@ -41,6 +41,17 @@ export async function saveRecord(_prev: ActionState, form: FormData): Promise<Ac
       return { error: "Saving this as published needs the Publish permission. Save it as a draft instead.", fieldErrors: { [flag]: "Needs Publish permission" } };
     }
   }
+  if (mod.id === "translations") {
+    const reviewed = data.reviewed === true;
+    const changed = reviewed !== (old?.reviewed === true) || (reviewed &&
+      (["locale", "key", "value"] as const).some((field) => data[field] !== old?.[field]));
+    if (changed && !can(ctx.id, "translations", "publish")) {
+      return { error: "Changing a public translation requires Publish permission.", fieldErrors: { reviewed: "Needs Publish permission" } };
+    }
+    if (changed && reviewed && !can(ctx.id, "translations", "approve")) {
+      return { error: "A changed translation requires a fresh review.", fieldErrors: { reviewed: "Needs Approve permission" } };
+    }
+  }
   // approvals that the database stamps with the approver
   if (mod.stamp === "approved_by") {
     if (data.status === "published") {
@@ -50,7 +61,7 @@ export async function saveRecord(_prev: ActionState, form: FormData): Promise<Ac
       data.approved_by = null;
     }
   }
-  const approveFlags: Record<string, string> = { translations: "reviewed", education: "approved_by_religious_authority", community: "confirmed_by_committee" };
+  const approveFlags: Record<string, string> = { education: "approved_by_religious_authority", community: "confirmed_by_committee" };
   const af = approveFlags[mod.id];
   if (af && data[af] === true && old?.[af] !== true && !can(ctx.id, mod.module, "approve")) {
     return { error: "Ticking this needs the Approve permission.", fieldErrors: { [af]: "Needs Approve permission" } };

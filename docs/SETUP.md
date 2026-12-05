@@ -12,7 +12,8 @@ None of these steps has been carried out yet. They are for the site owner to do 
 In the SQL editor, run in order:
 1. `supabase/migrations/0001_schema.sql`: tables, enums, the `media` and `finance` private storage buckets.
 2. `supabase/migrations/0002_security.sql`: RLS, guard triggers, audit triggers, RPCs.
-3. `supabase/seed.sql`: role templates and empty settings only. It contains **no** people, times or money.
+3. `supabase/migrations/0003_public_content_access.sql` grants Data API access under the existing RLS rules and protects committee contact details. Apply this file to an existing installation after the first two migrations.
+4. `supabase/seed.sql`: role templates and empty settings only. It contains **no** people, times or money.
 
 ## 3. Authentication settings
 - Authentication → Providers → Email:
@@ -56,6 +57,14 @@ Adjust each person's permissions in Admin → Permissions.
 
 ## 7. Content the committee must supply
 Admin → Prayer Times, Content, Gallery, Donations settings. See docs/UNVERIFIED-CONTENT.md.
+
+## Publishing website content
+
+- In Website Content, use **home** or **about** for blocks on those pages, **banner** for a site-wide notice, or **page** for a shareable URL such as `/en/info/visitor-guide`.
+- Use **seo** with a route slug such as `home`, `about`, `prayer-times` or `info-visitor-guide` to set the search title and description. Publish each language separately.
+- Translation keys match existing interface labels, for example `prayer.title`. A changed public translation requires Approve and Publish permissions.
+- The About page shows committee members' names and positions once consent and publication are recorded.
+- The Donate page shows aggregate figures from approved, published reports when the public financial summary setting is enabled.
 
 ## Backups and restore
 - Database → Backups: check that daily backups are on. The free tier keeps a short history; check the current limits on Supabase's pricing page.

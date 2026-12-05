@@ -24,6 +24,7 @@ export type PrayerSchedule = {
   validFrom: string | null;
   validTo: string | null;
   isRamadan: boolean;
+  ramadanTimes?: { sehri: string | null; iftar: string | null; taraweeh: string | null };
   status: "draft" | "published";
   /** ISO instant; schedule is hidden before this */
   publishAt: string | null;

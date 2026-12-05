@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { dbError, FIXTURE_REFUSAL, NOT_PERMITTED, requireAction, getAdmin, type ActionState } from "@/lib/admin/context";
+import { dbError, FIXTURE_REFUSAL, NOT_PERMITTED, requireAction, type ActionState } from "@/lib/admin/context";
 import { can } from "@/lib/permissions";
 
 const on = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
@@ -61,25 +61,12 @@ export async function saveSecuritySettings(_p: ActionState, form: FormData): Pro
   return { ok: "Security settings saved." };
 }
 
-/** Each admin's own notification preferences (RLS: own row only). */
-export async function saveNotificationPrefs(_p: ActionState, form: FormData): Promise<ActionState> {
-  const ctx = await getAdmin();
-  if (typeof ctx === "string") return NOT_PERMITTED;
-  if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
-  const { error } = await ctx.db.from("notification_preferences").upsert({
-    user_id: ctx.id.userId,
-    email_on_publish: on(form, "email_on_publish"),
-    email_on_donation_record: on(form, "email_on_donation_record"),
-    weekly_digest: on(form, "weekly_digest"),
-  });
-  if (error) return dbError(error.message);
-  return { ok: "Preferences saved. (Email delivery is not connected yet — in-app notifications only.)" };
-}
-
 export async function markAllRead(): Promise<ActionState> {
-  const ctx = await getAdmin();
-  if (typeof ctx === "string") return NOT_PERMITTED;
-  await ctx.db.rpc("mark_notifications_read");
+  const ctx = await requireAction("notifications", "edit");
+  if (!ctx) return NOT_PERMITTED;
+  if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
+  const { error } = await ctx.db.rpc("mark_notifications_read");
+  if (error) return dbError(error.message);
   revalidatePath("/admin", "layout");
   return { ok: "All notifications marked as read." };
 }

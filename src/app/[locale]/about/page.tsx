@@ -13,6 +13,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
   const { locale, d } = await resolveLocale(params);
   const data = await getSiteData();
   const labels = { comingSoon: d.gallery.comingSoon, awaitingPermission: d.gallery.awaitingPermission, credit: d.gallery.credit };
+  const blocks = data.content.filter((row) => row.kind === "about" && row.locale === locale);
   const doorway = data.media.find((m) => m.slot === "about-doorway");
   return (
     <PageShell>
@@ -36,6 +37,25 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
           <Credit asset={doorway} className="mt-2" />
         </figure>
       </div>
+      {blocks.map((block) => (
+        <section key={block.slug} className="mt-8 max-w-3xl">
+          <SectionHeading title={block.title} />
+          {block.body && <p className="whitespace-pre-line text-ink-muted">{block.body}</p>}
+        </section>
+      ))}
+      {data.committee.length > 0 && (
+        <section className="mt-8 max-w-3xl">
+          <SectionHeading title={d.about.committee} />
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {data.committee.map((member) => (
+              <li key={member.id} className="card p-4">
+                <strong>{member.full_name}</strong>
+                <p className="m-0 text-sm text-ink-muted">{member.position}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </PageShell>
   );
 }

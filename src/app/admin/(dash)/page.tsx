@@ -43,7 +43,7 @@ async function ImamPanel({ ctx }: { ctx: AdminContext }) {
               <thead><tr><th scope="col">Prayer</th><th scope="col">Adhan</th><th scope="col">Jamaat</th></tr></thead>
               <tbody>{[...DAILY_PRAYERS, "jumuah" as const].map((k) => <tr key={k}><th scope="row" className="text-start">{LABEL[k]}</th><td>{times[k].adhan ? to12h(times[k].adhan!) : "To be confirmed"}</td><td>{times[k].jamaat ? to12h(times[k].jamaat!) : "To be confirmed"}</td></tr>)}</tbody>
             </table>
-          ) : <p className="m-0 mt-2 text-sm text-ink-muted">No published timetable covers today, so the website shows “Timings to be confirmed”. Add the committee-approved times in Prayer Timings.</p>}
+          ) : <p className="m-0 mt-2 text-sm text-ink-muted">No published timetable covers today. The public site labels calculated starts as approximate. Add the committee-approved times in Prayer Timings.</p>}
         </div>
         <div className="grid content-start gap-3">
           <StatCard label="Timetable drafts" value={String(drafts)} href="/admin/prayers" hint="Waiting to be published" />
@@ -138,17 +138,28 @@ async function AdminPanel({ ctx }: { ctx: AdminContext }) {
 async function SearchResults({ ctx, q }: { ctx: AdminContext; q: string }) {
   const term = q.replace(/[%_,()\\]/g, " ").trim().slice(0, 80);
   const sections = visibleRoutes(ctx.id).filter((r) => r.label.toLowerCase().includes(term.toLowerCase()));
-  const sources: [Parameters<typeof can>[1], string, string, string][] = [
-    ["announcements", "announcements", "title->>en", "/admin/announcements"],
-    ["events", "events", "title->>en", "/admin/events"],
-    ["content", "content_pages", "title->>en", "/admin/content"],
-    ["education", "educational_programmes", "title->>en", "/admin/content"],
-    ["prayers", "prayer_schedules", "label", "/admin/prayers"],
-  ];
-  const mine = term.length >= 2 ? sources.filter(([m]) => can(ctx.id, m, "view")) : [];
-  const found = await Promise.all(mine.map(async ([, table, col, path]) => {
-    const { data } = await ctx.db.from(table).select("id, title, label, status").ilike(col, `%${term}%`).limit(10);
-    return ((data ?? []) as Record<string, unknown>[]).map((r) => ({ id: String(r.id), path, table, title: (r.title as Record<string, string> | null)?.en ?? String(r.label ?? ""), status: String(r.status ?? "") }));
+  const sources = [
+    { module: "announcements", table: "announcements", column: "title->>en", path: "/admin/announcements", section: "announcements", category: "general" },
+    { module: "religious_content", table: "announcements", column: "title->>en", path: "/admin/announcements", section: "religious", category: "religious" },
+    { module: "events", table: "events", column: "title->>en", path: "/admin/events", section: "events" },
+    { module: "content", table: "content_pages", column: "title", path: "/admin/content", section: "pages" },
+    { module: "education", table: "educational_programmes", column: "title->>en", path: "/admin/content", section: "education" },
+    { module: "prayers", table: "prayer_schedules", column: "label", path: "/admin/prayers", section: "prayers" },
+  ] as const;
+  const mine = term.length >= 2 ? sources.filter(({ module }) => can(ctx.id, module, "view")) : [];
+  const found = await Promise.all(mine.map(async (source) => {
+    const { table, column, path, section } = source;
+    const field = column === "label" ? "label" : "title";
+    let query = ctx.db.from(table).select(`id,${field},status`).ilike(column, `%${term}%`);
+    if ("category" in source) query = query.eq("category", source.category);
+    const { data } = await query.limit(10);
+    return ((data ?? []) as unknown as Record<string, unknown>[]).map((row) => ({
+      id: String(row.id), table, href: `${path}?section=${section}&edit=${row.id}#${section}`,
+      title: typeof row.title === "object" && row.title
+        ? String((row.title as Record<string, unknown>).en ?? "")
+        : String(row[field] ?? ""),
+      status: String(row.status ?? ""),
+    }));
   }));
   const hits = found.flat();
   return (
@@ -157,7 +168,7 @@ async function SearchResults({ ctx, q }: { ctx: AdminContext; q: string }) {
       {!sections.length && !hits.length ? <p className="m-0 mt-2 text-sm text-ink-muted">Nothing found in the sections you can access.</p> : (
         <ul className="m-0 mt-2 grid list-none gap-1 p-0 text-sm">
           {sections.map((r) => <li key={r.path}><Link className="underline" href={r.path}>{r.label}</Link> <span className="text-ink-muted">· section</span></li>)}
-          {hits.map((h) => <li key={h.table + h.id}><Link className="underline" href={`${h.path}?edit=${h.id}`}>{h.title || "(untitled)"}</Link> <span className="text-ink-muted">· {h.table.replace(/_/g, " ")} · {h.status}</span></li>)}
+          {hits.map((h) => <li key={h.table + h.id}><Link className="underline" href={h.href}>{h.title || "(untitled)"}</Link> <span className="text-ink-muted">· {h.table.replace(/_/g, " ")} · {h.status}</span></li>)}
         </ul>
       )}
     </section>

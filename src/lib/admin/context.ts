@@ -65,7 +65,10 @@ export async function requirePage(pathname: string): Promise<AdminContext> {
   if (d === "ok") return ctx;
   if (d === "change-password") redirect("/admin/login/change-password");
   if (d === "mfa") redirect("/admin/login/mfa");
-  if (d === "denied") redirect(`/admin?denied=${encodeURIComponent(pathname)}`);
+  if (d === "denied") {
+    const destination = can(ctx.id, "overview", "view") ? "/admin" : "/admin/settings";
+    redirect(`${destination}?denied=${encodeURIComponent(pathname)}`);
+  }
   redirect(`/admin/login?reason=${d}`);
 }
 

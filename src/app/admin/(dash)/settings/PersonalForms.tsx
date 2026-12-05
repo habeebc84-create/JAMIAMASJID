@@ -10,22 +10,6 @@ function Out({ s }: { s: ActionState }) {
   return null;
 }
 
-export function PrefsForm({ action, prefs }: { action: Act; prefs: Record<string, unknown> }) {
-  const [s, run, pending] = useActionState<ActionState, FormData>(action, {});
-  const box = (name: string, label: string) => (
-    <label className="flex items-center gap-2 text-sm"><input type="checkbox" name={name} defaultChecked={prefs[name] === true} className="h-5 w-5" />{label}</label>
-  );
-  return (
-    <form action={run} className="card mt-4 grid gap-3 p-5">
-      {box("email_on_publish", "Email me when content I can approve is waiting")}
-      {box("email_on_donation_record", "Email me when a donation is recorded (finance staff)")}
-      {box("weekly_digest", "Weekly summary email")}
-      <p className="m-0 text-xs text-ink-muted">Email sending is not connected yet; preferences are saved for when it is. In-app notifications always work.</p>
-      <div className="flex flex-wrap items-center gap-3"><button className="btn btn-outline btn-sm" disabled={pending}>Save preferences</button><Out s={s} /></div>
-    </form>
-  );
-}
-
 export function SecurityForm({ action, row }: { action: Act; row: Record<string, unknown> }) {
   const [s, run, pending] = useActionState<ActionState, FormData>(action, {});
   return (

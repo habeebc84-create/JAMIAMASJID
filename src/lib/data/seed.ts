@@ -83,5 +83,8 @@ export const LOCAL_DATA: SiteData = {
   donationPurposes: [],
   payment: null,
   financialSummaries: [],
+  content: [],
+  translations: {},
+  committee: [],
   source: "local",
 };

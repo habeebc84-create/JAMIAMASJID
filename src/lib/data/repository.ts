@@ -1,9 +1,10 @@
 import "server-only";
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/server";
+import { isLocale } from "@/lib/i18n/config";
 import { LOCAL_DATA, MEDIA_REGISTER } from "./seed";
 import { bundledPhotoVisible } from "./media";
-import type { SiteData, MediaAsset, Localised } from "./types";
+import type { SiteData, MediaAsset, Localised, PublishedContent } from "./types";
 import { emptyTimes, type PrayerKey, type PrayerSchedule, type PrayerOverride } from "@/lib/prayer";
 
 type Row = Record<string, unknown>;
@@ -30,6 +31,11 @@ function mapSchedule(r: Row): PrayerSchedule {
     publishAt: str(r.publish_at),
     times,
     updatedAt: String(r.updated_at ?? ""),
+    ramadanTimes: {
+      sehri: hhmm(raw.sehri?.adhan),
+      iftar: hhmm(raw.iftar?.adhan),
+      taraweeh: r.includes_taraweeh ? hhmm(r.taraweeh_time) : null,
+    },
   };
 }
 
@@ -42,7 +48,7 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
   const db = createPublicClient();
   if (!db) return LOCAL;
   try {
-    const [settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay] = await Promise.all([
+    const [settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay, content, translations, committee, summaries] = await Promise.all([
       db.from("mosque_settings").select("*").eq("id", 1).maybeSingle(),
       db.from("prayer_schedules").select("*"),
       db.from("prayer_overrides").select("*").in("prayer", ["fajr", "dhuhr", "asr", "maghrib", "isha", "jumuah"]),
@@ -50,12 +56,26 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
       db.from("events").select("*").order("starts_at", { ascending: true }).limit(50),
       db.from("educational_programmes").select("*").limit(50),
       db.from("community_services").select("*").limit(50),
-      db.from("media_assets").select("*").limit(100),
+      db.from("media_assets").select("*").order("sort_order").order("created_at").order("id").limit(100),
       db.from("donation_purposes").select("*"),
       db.from("verified_payment_details").select("account_name,upi_id,qr_storage_path,bank_details,verified_at").maybeSingle(),
+      db.from("content_pages").select("kind,slug,locale,title,body,seo_title,seo_description").eq("status", "published").order("slug"),
+      db.from("translations").select("locale,key,value").eq("reviewed", true).order("key"),
+      db.from("committee_members").select("id,full_name,position").eq("show_publicly", true).eq("consent_to_publish", true).order("sort_order").order("id"),
+      db.rpc("public_financial_summary"),
     ]);
     const firstError = [settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay].find((r) => r.error)?.error;
     if (firstError) throw firstError;
+
+    const publicTranslations: SiteData["translations"] = {};
+    for (const row of translations.data ?? []) {
+      if (!isLocale(row.locale) || typeof row.key !== "string" || typeof row.value !== "string") continue;
+      const values = publicTranslations[row.locale] ??= Object.create(null);
+      values[row.key] = row.value;
+    }
+    for (const result of [content, translations, committee, summaries]) {
+      if (result.error) console.error("[data] Optional public content unavailable:", result.error.message);
+    }
 
     const s = (settings.data ?? {}) as Row;
     const mediaRows = (media.data ?? []) as Row[];
@@ -77,8 +97,8 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
       slot: str(m.slot),
     }));
     // keep register placeholders for slots that have no published photo yet
-    const filled = new Set(dbMedia.map((m) => m.slot).filter(Boolean));
-    const mergedMedia = [...dbMedia, ...BUNDLED.filter((m) => !m.slot || !filled.has(m.slot))];
+    const filled = new Set(dbMedia.filter((m) => m.src && m.slot !== "gallery").map((m) => m.slot).filter(Boolean));
+    const mergedMedia = [...dbMedia.filter((m) => m.src), ...BUNDLED.filter((m) => !m.slot || !filled.has(m.slot))];
 
     const p = pay.data as Row | null;
     return {
@@ -148,7 +168,15 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
               verifiedAt: String(p.verified_at),
             }
           : null,
-      financialSummaries: [],
+      content: (content.data ?? []) as PublishedContent[],
+      translations: publicTranslations,
+      committee: committee.data ?? [],
+      financialSummaries: (summaries.data ?? []).map((report: Row) => ({
+        start: String(report.period_start),
+        end: String(report.period_end),
+        donationsPaise: Number(report.total_donations_paise),
+        expensesPaise: Number(report.total_expenses_paise),
+      })),
       source: "supabase",
     };
   } catch (err) {

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/admin/context";
-import { accountGate, DESIGNATION_LABELS, visibleRoutes } from "@/lib/permissions";
+import { accountGate, can, DESIGNATION_LABELS, visibleRoutes } from "@/lib/permissions";
 import { NotConfigured } from "../NotConfigured";
 import { signOut } from "../login/actions";
 import { AdminShell } from "./AdminShell";
@@ -22,15 +22,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (gate === "mfa") redirect("/admin/login/mfa");
   if (gate !== "ok") redirect(`/admin/login?reason=${gate}`);
 
-  const { data: notes } = await ctx.db
-    .from("notifications").select("id, title, link, created_at").eq("user_id", ctx.id.userId).is("read_at", null)
-    .order("created_at", { ascending: false }).limit(6);
+  const canViewNotifications = can(ctx.id, "notifications", "view");
+  const { data: notes } = canViewNotifications
+    ? await ctx.db.from("notifications").select("id, title, link, created_at").eq("user_id", ctx.id.userId).is("read_at", null)
+        .order("created_at", { ascending: false }).limit(6)
+    : { data: null };
 
   return (
     <AdminShell
       nav={visibleRoutes(ctx.id).map(({ path, label, group }) => ({ path, label, group }))}
       user={{ fullName: ctx.id.fullName, username: ctx.id.username, designation: ctx.id.designation ? DESIGNATION_LABELS[ctx.id.designation] : "—" }}
-      unread={ctx.unread}
+      unread={canViewNotifications ? ctx.unread : null}
       notes={(notes ?? []) as { id: number; title: string; link: string | null; created_at: string }[]}
       fixture={ctx.mode === "fixture"}
       signOut={signOut}

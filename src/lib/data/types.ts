@@ -84,7 +84,16 @@ export type VerifiedPaymentDetails = {
   verifiedAt: string;
 };
 
-export type PublicFinancialSummary = { period: string; totalDonations: number; totalExpenses: number; publishedAt: string };
+export type PublicFinancialSummary = { start: string; end: string; donationsPaise: number; expensesPaise: number };
+export type PublishedContent = {
+  kind: "page" | "home" | "about" | "banner" | "seo";
+  slug: string;
+  locale: Locale;
+  title: string;
+  body: string;
+  seo_title: string | null;
+  seo_description: string | null;
+};
 
 export type SiteData = {
   settings: MosqueSettings;
@@ -98,5 +107,8 @@ export type SiteData = {
   donationPurposes: DonationPurpose[];
   payment: VerifiedPaymentDetails | null;
   financialSummaries: PublicFinancialSummary[];
+  content: PublishedContent[];
+  translations: Partial<Record<Locale, Record<string, string>>>;
+  committee: { id: string; full_name: string; position: string }[];
   source: "supabase" | "local";
 };

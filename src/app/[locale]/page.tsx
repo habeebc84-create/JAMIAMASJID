@@ -25,8 +25,9 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   const { locale: raw } = await params;
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
-  const d = getDictionary(locale);
   const data = await getSiteData();
+  const d = getDictionary(locale, data.translations[locale]);
+  const home = data.content.filter((row) => row.kind === "home" && row.locale === locale);
   const photoLabels = { comingSoon: d.gallery.comingSoon, awaitingPermission: d.gallery.awaitingPermission, credit: d.gallery.credit };
   const L = (p: string) => `/${locale}${p}`;
   const htmlLang = localeMeta[locale].htmlLang;
@@ -78,6 +79,13 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           </div>
         </div>
       </section>
+
+      {home.map((block) => (
+        <section key={block.slug} className="container-x py-6">
+          <SectionHeading title={block.title} />
+          {block.body && <p className="max-w-3xl whitespace-pre-line text-ink-muted">{block.body}</p>}
+        </section>
+      ))}
 
       {/* ---------------- PRAYER TIMETABLE ---------------- */}
       <PrayerBand locale={locale} d={d} schedules={data.schedules} overrides={data.overrides} updatedAt={data.settings.prayerTimesUpdatedAt} />

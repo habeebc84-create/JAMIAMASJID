@@ -49,6 +49,7 @@ for (const theme of ["day", "night"] as const) {
   }
 
   test(`axe: all public pages (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, theme);
     for (const path of PAGES) {
       await page.goto(path);

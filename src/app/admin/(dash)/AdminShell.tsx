@@ -71,7 +71,7 @@ export function AdminShell({
 }: {
   nav: NavItem[];
   user: { fullName: string; username: string; designation: string };
-  unread: number;
+  unread: number | null;
   notes: Note[];
   fixture: boolean;
   signOut: () => Promise<void>;
@@ -171,7 +171,7 @@ export function AdminShell({
               <input id="admin-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search sections, announcements, events…" className="field !min-h-10 max-w-md !py-1.5" maxLength={80} />
             </form>
             <ThemeToggle labels={{ day: "Day", night: "Night", switchToDay: "Switch to Day theme", switchToNight: "Switch to Night theme", label: "Theme" }} />
-            <Menu label={`Notifications${unread ? `, ${unread} unread` : ""}`} button={<><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>{unread > 0 && <span className="badge badge-warn !px-1.5">{unread}</span>}</>}>
+            {unread !== null && <Menu label={`Notifications${unread ? `, ${unread} unread` : ""}`} button={<><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>{unread > 0 && <span className="badge badge-warn !px-1.5">{unread}</span>}</>}>
               <p className="m-0 px-2 py-1 text-sm font-semibold">Notifications</p>
               {notes.length ? (
                 <ul className="m-0 grid list-none gap-1 p-0">
@@ -180,7 +180,7 @@ export function AdminShell({
                   ))}
                 </ul>
               ) : <p className="m-0 px-2 py-2 text-sm text-ink-muted">No new notifications.</p>}
-            </Menu>
+            </Menu>}
             <Menu label="Profile menu" button={<span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand">{initials(user.fullName)}</span>}>
               <div className="px-2 py-1">
                 <p className="m-0 font-semibold">{user.fullName}</p>

@@ -124,7 +124,7 @@ export const GENERIC_MODULES: Record<string, GenericModule> = {
     path: "/admin/content",
     table: "content_pages",
     title: "Pages, homepage & about blocks, banners, SEO",
-    description: "Per-language text. Kind “banner” shows a site-wide notice; kind “seo” overrides a page's search title/description. Every save keeps a version.",
+    description: "Published home and about blocks appear on their respective pages. Banners appear site-wide. A page uses /{language}/info/{slug}. For SEO use the route slug, such as home, about or prayer-times. Every save keeps a version.",
     fields: [
       { name: "kind", label: "Kind", type: "select", options: ["page", "home", "about", "banner", "seo"], required: true },
       { name: "slug", label: "Slug / block name", type: "slug", required: true, max: 80 },

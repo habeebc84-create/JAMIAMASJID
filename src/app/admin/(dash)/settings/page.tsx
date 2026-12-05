@@ -2,17 +2,19 @@ import Link from "next/link";
 import { requirePage } from "@/lib/admin/context";
 import { can, DESIGNATION_LABELS } from "@/lib/permissions";
 import { ActionButton } from "../forms";
-import { markAllRead, saveNotificationPrefs, saveSecuritySettings } from "./actions";
-import { PrefsForm, SecurityForm } from "./PersonalForms";
+import { markAllRead, saveSecuritySettings } from "./actions";
+import { SecurityForm } from "./PersonalForms";
 import { fmtDate, PageHeader } from "../ui";
 
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const ctx = await requirePage("/admin/settings");
-  const [{ data: prefs }, { data: notes }, settings] = await Promise.all([
-    ctx.db.from("notification_preferences").select("*").eq("user_id", ctx.id.userId).maybeSingle(),
-    ctx.db.from("notifications").select("id, title, link, read_at, created_at").eq("user_id", ctx.id.userId).order("created_at", { ascending: false }).limit(30),
+  const canViewNotifications = can(ctx.id, "notifications", "view");
+  const [{ data: notes }, settings] = await Promise.all([
+    canViewNotifications
+      ? ctx.db.from("notifications").select("id, title, link, read_at, created_at").eq("user_id", ctx.id.userId).order("created_at", { ascending: false }).limit(30)
+      : Promise.resolve({ data: null }),
     can(ctx.id, "security", "view") ? ctx.db.from("mosque_settings").select("donations_enabled, publish_financial_summary, ramadan_mode").eq("id", 1).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const list = (notes ?? []) as { id: number; title: string; link: string | null; read_at: string | null; created_at: string }[];
@@ -30,13 +32,12 @@ export default async function SettingsPage() {
         <p className="m-0 mt-4"><Link href="/admin/login/change-password" className="btn btn-outline btn-sm">Change my password</Link></p>
       </section>
 
-      <section aria-labelledby="np-h" className="mt-8">
+      {canViewNotifications && <section aria-labelledby="np-h" className="mt-8">
         <h2 id="np-h" className="m-0 font-display text-2xl text-heading">Notifications</h2>
-        <PrefsForm action={saveNotificationPrefs} prefs={(prefs ?? {}) as Record<string, unknown>} />
         <div className="card mt-4 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="m-0 text-base font-semibold">Recent notifications</h3>
-            {list.some((n) => !n.read_at) && <ActionButton action={markAllRead} fields={{}} label="Mark all as read" />}
+            {can(ctx.id, "notifications", "edit") && list.some((n) => !n.read_at) && <ActionButton action={markAllRead} fields={{}} label="Mark all as read" />}
           </div>
           {list.length ? (
             <ul className="m-0 mt-2 grid list-none gap-1 p-0 text-sm">
@@ -44,7 +45,7 @@ export default async function SettingsPage() {
             </ul>
           ) : <p className="m-0 mt-2 text-sm text-ink-muted">No notifications.</p>}
         </div>
-      </section>
+      </section>}
 
       {settings.data && (
         <section aria-labelledby="sec-h" className="mt-8">

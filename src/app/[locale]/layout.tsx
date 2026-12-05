@@ -4,6 +4,7 @@ import "../globals.css";
 import { fontVariables } from "@/lib/fonts";
 import { isLocale, locales, localeMeta, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { publishedContent } from "@/lib/page";
 import { getSiteData } from "@/lib/data/repository";
 import { SITE } from "@/lib/site";
 import { Header } from "@/components/Header";
@@ -26,18 +27,22 @@ export const viewport: Viewport = {
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  const d = getDictionary(locale);
+  const data = await getSiteData();
+  const d = getDictionary(locale, data.translations[locale]);
+  const seo = publishedContent(data.content, "seo", "home", locale);
+  const title = seo?.seo_title || seo?.title || d.meta.title;
+  const description = seo?.seo_description || seo?.body || d.meta.description;
   return {
     metadataBase: new URL(SITE.url),
-    title: { default: d.meta.title, template: `%s | ${SITE.name}, ${SITE.locality}` },
-    description: d.meta.description,
+    title: { default: title, template: `%s | ${SITE.name}, ${SITE.locality}` },
+    description,
     applicationName: SITE.name,
     alternates: {
       canonical: `/${locale}`,
       languages: Object.fromEntries(locales.map((l) => [localeMeta[l].htmlLang, `/${l}`])),
     },
-    openGraph: { type: "website", siteName: SITE.name, locale: localeMeta[locale].htmlLang.replace("-", "_"), title: d.meta.title, description: d.meta.description },
-    twitter: { card: "summary_large_image", title: d.meta.title, description: d.meta.description },
+    openGraph: { type: "website", siteName: SITE.name, locale: localeMeta[locale].htmlLang.replace("-", "_"), title, description },
+    twitter: { card: "summary_large_image", title, description },
     formatDetection: { telephone: false },
   };
 }
@@ -50,8 +55,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
   const meta = localeMeta[locale];
-  const d = getDictionary(locale);
   const data = await getSiteData();
+  const d = getDictionary(locale, data.translations[locale]);
+  const banners = data.content.filter((row) => row.kind === "banner" && row.locale === locale);
 
   return (
     <html lang={meta.htmlLang} dir={meta.dir} data-theme="day" className={fontVariables} suppressHydrationWarning>
@@ -67,6 +73,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             {d.meta.translationNotice} <span lang="en">(Draft translation — awaiting native-speaker review.)</span>
           </p>
         )}
+        {banners.map((banner) => (
+          <aside key={banner.slug} className="border-b border-line bg-surface-2 px-4 py-3 text-center">
+            <strong>{banner.title}</strong>
+            {banner.body && <p className="m-0 whitespace-pre-line text-sm">{banner.body}</p>}
+          </aside>
+        ))}
         <main id="main" tabIndex={-1} className="outline-none">{children}</main>
         <Footer locale={locale} d={d} />
         <BottomNav locale={locale} d={d} />

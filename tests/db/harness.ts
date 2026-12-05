@@ -10,7 +10,7 @@
  * the PostgREST layer or Storage — those need a real project.
  */
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -119,8 +119,9 @@ export class Db {
 export async function createDb(): Promise<Db> {
   const pg = new PGlite();
   await pg.exec(SUPABASE_STUBS);
-  await pg.exec(sql("supabase/migrations/0001_schema.sql"));
-  await pg.exec(sql("supabase/migrations/0002_security.sql"));
+  for (const file of readdirSync(path.join(root, "supabase/migrations")).filter((name) => name.endsWith(".sql")).sort()) {
+    await pg.exec(sql(`supabase/migrations/${file}`));
+  }
   await pg.exec(sql("supabase/seed.sql"));
   return new Db(pg);
 }

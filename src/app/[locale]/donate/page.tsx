@@ -12,6 +12,8 @@ export default async function DonatePage({ params }: PageProps<"/[locale]/donate
   const { locale, d, htmlLang } = await resolveLocale(params);
   const data = await getSiteData();
   const pay = data.payment;
+  const date = new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium", timeZone: "UTC" });
+  const money = new Intl.NumberFormat(htmlLang, { style: "currency", currency: "INR" });
   return (
     <PageShell>
       <SectionHeading as="h1" eyebrow={d.nav.donate} title={d.donate.title} />
@@ -43,7 +45,26 @@ export default async function DonatePage({ params }: PageProps<"/[locale]/donate
       )}
       <section className="mt-10 max-w-3xl">
         <h2 className="font-display text-2xl text-heading">{d.donate.summaries}</h2>
-        <p className="text-ink-muted">{d.donate.summariesPending}</p>
+        {data.financialSummaries.length ? (
+          <div className="card overflow-x-auto">
+            <table className="w-full text-start text-sm">
+              <thead><tr>
+                <th scope="col" className="p-3 text-start">{d.donate.period}</th>
+                <th scope="col" className="p-3 text-start">{d.donate.donations}</th>
+                <th scope="col" className="p-3 text-start">{d.donate.expenses}</th>
+              </tr></thead>
+              <tbody>
+                {data.financialSummaries.map((summary, i) => (
+                  <tr key={`${summary.start}-${summary.end}-${i}`} className="border-t border-line">
+                    <th scope="row" className="p-3 text-start">{date.formatRange(new Date(summary.start), new Date(summary.end))}</th>
+                    <td className="p-3 tabular-nums">{money.format(summary.donationsPaise / 100)}</td>
+                    <td className="p-3 tabular-nums">{money.format(summary.expensesPaise / 100)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="text-ink-muted">{d.donate.summariesPending}</p>}
       </section>
     </PageShell>
   );

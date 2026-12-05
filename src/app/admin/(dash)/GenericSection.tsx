@@ -96,14 +96,17 @@ export async function GenericSection({ mod, ctx, sp }: { mod: GenericModule; ctx
         {error ? <LoadError /> : rows.length ? (
           <table className="admin-table w-full min-w-[640px] border-collapse text-sm">
             <caption className="sr-only">{mod.title}</caption>
-            <thead><tr>{mod.list.map((c) => <th key={c} scope="col">{c.replace(/_/g, " ")}</th>)}{(canEdit || canDelete) && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
+            <thead><tr>{mod.list.map((c) => <th key={c} scope="col">{c.replace(/_/g, " ")}</th>)}{(canEdit || canDelete || mod.id === "pages") && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={String(r.id)}>
                   {mod.list.map((c) => <td key={c}>{c === "status" ? <StatusBadge status={r[c]} /> : display(r[c])}</td>)}
-                  {(canEdit || canDelete) && (
+                  {(canEdit || canDelete || mod.id === "pages") && (
                     <td className="whitespace-nowrap">
                       <div className="flex flex-wrap items-start gap-2">
+                        {mod.id === "pages" && r.kind === "page" && r.status === "published" && (
+                          <Link href={`/${String(r.locale)}/info/${String(r.slug)}`} className="btn btn-outline btn-sm">View live</Link>
+                        )}
                         {canEdit && <Link href={`${base}&edit=${String(r.id)}#${mod.id}`} className="btn btn-outline btn-sm">Edit</Link>}
                         {canDelete && <ActionButton action={deleteRecord} fields={{ _module: mod.id, id: String(r.id) }} label="Delete" tone="danger" confirm="Delete this item permanently?" />}
                       </div>

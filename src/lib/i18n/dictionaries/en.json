@@ -55,7 +55,7 @@
     "print": "Print timetable",
     "date": "Date"
   },
-  "about": {
+  "about": { "committee": "Committee members",
     "eyebrow": "About Jamia Masjid",
     "title": "Our Mosque, Our Community",
     "body": "Jamia Masjid is a place of worship for the Muslim community of Devapatla, where people come together for Salah and community life.",
@@ -125,7 +125,7 @@
     "emptyCategory": "No photos in this category yet.",
     "of": "of"
   },
-  "donate": {
+  "donate": { "period": "Period", "donations": "Donations", "expenses": "Expenses",
     "title": "Support Our Mosque",
     "body": "Contribute towards the upkeep of the masjid and its community activities.",
     "cta": "Donate",

@@ -3,7 +3,7 @@ import { getSiteData } from "@/lib/data/repository";
 import { EmptyState, PageShell, SectionHeading } from "@/components/Section";
 import { PrintButton } from "@/components/client/PrintButton";
 import { Lantern } from "@/components/icons";
-import { to12h } from "@/lib/prayer";
+import { isValidTime, to12h } from "@/lib/prayer";
 
 export const revalidate = 300;
 export const generateMetadata = ({ params }: PageProps<"/[locale]/ramadan">) =>
@@ -14,6 +14,7 @@ export default async function RamadanPage({ params }: PageProps<"/[locale]/ramad
   const data = await getSiteData();
   const ramadan = data.schedules.filter((s) => s.isRamadan && s.status === "published");
   const fmt = new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium", timeZone: "UTC" });
+  const time = (value: string | null | undefined) => isValidTime(value) ? to12h(value) : d.prayer.tbc;
   return (
     <PageShell>
       <div className="relative">
@@ -32,13 +33,16 @@ export default async function RamadanPage({ params }: PageProps<"/[locale]/ramad
                   <p className="m-0 text-sm text-ink-muted">{s.validFrom ? fmt.format(new Date(`${s.validFrom}T00:00:00Z`)) : ""}{s.validTo ? ` – ${fmt.format(new Date(`${s.validTo}T00:00:00Z`))}` : ""}</p>
                   <p className="m-0 mt-2">{d.prayer.fajr}: {s.times.fajr.jamaat ? to12h(s.times.fajr.jamaat) : d.prayer.tbc}</p>
                   <p className="m-0">{d.prayer.maghrib}: {s.times.maghrib.jamaat ? to12h(s.times.maghrib.jamaat) : d.prayer.tbc}</p>
+                  <p className="m-0">{d.ramadan.sehri}: {time(s.ramadanTimes?.sehri)}</p>
+                  <p className="m-0">{d.ramadan.iftar}: {time(s.ramadanTimes?.iftar)}</p>
+                  <p className="m-0">{d.ramadan.taraweeh}: {time(s.ramadanTimes?.taraweeh)}</p>
                 </li>
               ))}
             </ul>
           </>
         ) : <EmptyState>{d.ramadan.empty}</EmptyState>}
       </div>
-      <p className="mt-6 text-sm text-ink-muted">{d.ramadan.sehri} · {d.ramadan.iftar} · {d.ramadan.taraweeh}: {d.prayer.tbc}</p>
+      {ramadan.length === 0 && <p className="mt-6 text-sm text-ink-muted">{d.ramadan.sehri} · {d.ramadan.iftar} · {d.ramadan.taraweeh}: {d.prayer.tbc}</p>}
     </PageShell>
   );
 }

@@ -203,6 +203,13 @@ describe("finance ledger is immutable with a correction trail", () => {
     await db.as(u(sa), `select public.publish_financial_report($1)`, [id]);
     // public summary is still hidden until the committee switches it on
     expect(await db.as({ role: "anon" }, `select * from public.public_financial_summary()`)).toHaveLength(0);
+    await db.as(u(sa), "update public.mosque_settings set publish_financial_summary = true where id = 1");
+    const summaries = await db.as({ role: "anon" }, "select * from public.public_financial_summary()");
+    expect(summaries).toHaveLength(1);
+    expect(Object.keys(summaries[0]).sort()).toEqual([
+      "period_end", "period_start", "published_at", "total_donations_paise", "total_expenses_paise",
+    ]);
+    await db.as(u(sa), "update public.mosque_settings set publish_financial_summary = false where id = 1");
   });
 });
 
@@ -235,4 +242,50 @@ describe("content workflow and public site", () => {
   test("a photo cannot be published until photographer permission is recorded", async () => {
     await expect(db.as(u(editor), `insert into public.media_assets(storage_path, alt_text, category, credit, status) values ('a.jpg', 'A test photo', 'exterior', 'Someone', 'published')`)).rejects.toThrow(/check constraint|violates/);
   });
+});
+
+describe("published admin content", () => {
+  const anon = { role: "anon" } as const;
+
+  test("draft pages and unreviewed translations stay private", async () => {
+    const [{ id }] = await db.as<{ id: string }>(u(editor),
+      "insert into public.content_pages (slug, locale, title) values ('test-page', 'en', 'Test page') returning id");
+    const [{ id: translation }] = await db.as<{ id: string }>(u(editor),
+      "insert into public.translations (locale, key, value) values ('en', 'hero.titleDay', 'Reviewed heading') returning id");
+    expect(await db.as(anon, "select title from public.content_pages where id = $1", [id])).toEqual([]);
+    expect(await db.as(anon, "select value from public.translations where id = $1", [translation])).toEqual([]);
+    await db.as(u(editor), "update public.content_pages set status = 'published' where id = $1", [id]);
+    await db.as(u(editor), "update public.translations set reviewed = true where id = $1", [translation]);
+    expect(await db.as(anon, "select title from public.content_pages where id = $1", [id])).toEqual([{ title: "Test page" }]);
+    expect(await db.as(anon, "select value from public.translations where id = $1", [translation])).toEqual([{ value: "Reviewed heading" }]);
+
+    const reviewer = await db.provision("translation.draft", "editor");
+    await db.root("delete from public.user_permissions where user_id = $1 and module = 'translations' and action = 'approve'", [reviewer]);
+    await expect(db.as(u(reviewer), "update public.translations set value = 'Unreviewed heading' where id = $1", [translation])).rejects.toThrow(denied);
+    expect(await db.as(anon, "select value from public.translations where id = $1", [translation])).toEqual([{ value: "Reviewed heading" }]);
+  });
+
+  test("committee publication exposes names with consent while keeping phone numbers private", async () => {
+    const [{ id }] = await db.as<{ id: string }>(u(sa),
+      "insert into public.committee_members (full_name, position, phone) values ('Test Member', 'Secretary', '+91 90000 00000') returning id");
+    expect(await db.as(anon, "select full_name from public.committee_members where id = $1", [id])).toEqual([]);
+    await db.as(u(sa), "update public.committee_members set consent_to_publish = true, show_publicly = true where id = $1", [id]);
+    expect(await db.as(anon, "select full_name, position from public.committee_members where id = $1 order by sort_order", [id]))
+      .toEqual([{ full_name: "Test Member", position: "Secretary" }]);
+    await expect(db.as(anon, "select phone from public.committee_members where id = $1", [id])).rejects.toThrow(denied);
+    expect(await db.as(u(editor), "select phone from public.committee_members where id = $1", [id])).toEqual([]);
+  });
+});
+
+
+test("notifications require their assigned permissions and remain private to their recipient", async () => {
+  const recipient = await db.provision("notification.user", "editor");
+  const [{ id }] = await db.root<{ id: number }>(
+    "insert into public.notifications (user_id, title) values ($1, 'Private message') returning id", [recipient]);
+  expect(await db.as(u(editor), "select id from public.notifications where id = $1", [id])).toEqual([]);
+  expect(await db.as(u(recipient), "select id from public.notifications where id = $1", [id])).toHaveLength(1);
+  await db.root("delete from public.user_permissions where user_id = $1 and module = 'notifications' and action = 'edit'", [recipient]);
+  await expect(db.as(u(recipient), "select public.mark_notifications_read()")).rejects.toThrow(denied);
+  await db.root("delete from public.user_permissions where user_id = $1 and module = 'notifications'", [recipient]);
+  expect(await db.as(u(recipient), "select id from public.notifications where id = $1", [id])).toEqual([]);
 });
