@@ -1,18 +1,21 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { createSessionClient } from "@/lib/supabase/server";
+import { createDbClient, type DbClient } from "@/lib/db/client";
+import { isDbConfigured } from "@/lib/db/runner";
+import { readSession } from "@/lib/auth/session";
 import {
   can, isDesignation, routeDecision, type Action, type AdminIdentity, type Module,
 } from "@/lib/permissions";
 import { createFixtureClient, fixturesEnabled, FIXTURE_COOKIE, FIXTURE_USERS } from "./fixtures";
 
 export type AdminContext = {
-  db: SupabaseClient;
+  db: DbClient;
   id: AdminIdentity;
-  mode: "supabase" | "fixture";
+  mode: "database" | "fixture";
   unread: number;
+  /** Server session id (null in fixture mode). */
+  sessionId: string | null;
 };
 
 export type AdminLookup = AdminContext | "not-configured" | "signed-out" | "no-profile";
@@ -42,19 +45,25 @@ export async function getAdmin(): Promise<AdminLookup> {
     const name = (await cookies()).get(FIXTURE_COOKIE)?.value;
     const u = FIXTURE_USERS.find((x) => x.username === name);
     if (!u) return "signed-out";
-    const db = createFixtureClient(u.id) as unknown as SupabaseClient;
+    const db = createFixtureClient(u.id) as unknown as DbClient;
     const { data } = await db.rpc("my_admin_context");
     const raw = data as Record<string, unknown>;
-    return { db, id: toIdentity(raw), mode: "fixture", unread: Number(raw.unread_notifications ?? 0) };
+    return { db, id: toIdentity(raw), mode: "fixture", unread: Number(raw.unread_notifications ?? 0), sessionId: null };
   }
-  const supabase = await createSessionClient();
-  if (!supabase) return "not-configured";
-  const { data: user, error } = await supabase.auth.getUser(); // verifies the JWT with Supabase Auth
-  if (error || !user.user) return "signed-out";
-  const { data, error: ctxError } = await supabase.rpc("my_admin_context");
+  if (!isDbConfigured()) return "not-configured";
+  let session;
+  try {
+    session = await readSession(); // HttpOnly cookie → hashed token in auth.sessions
+  } catch (err) {
+    console.error("[admin] session lookup failed:", (err as { code?: string }).code ?? (err as Error).message);
+    return "signed-out";
+  }
+  if (!session) return "signed-out";
+  const db = createDbClient({ kind: "user", claims: session.claims });
+  const { data, error: ctxError } = await db.rpc("my_admin_context");
   if (ctxError || !data) return "no-profile";
   const raw = data as Record<string, unknown>;
-  return { db: supabase as SupabaseClient, id: toIdentity(raw), mode: "supabase", unread: Number(raw.unread_notifications ?? 0) };
+  return { db, id: toIdentity(raw), mode: "database", unread: Number(raw.unread_notifications ?? 0), sessionId: session.id };
 }
 
 /** Page guard: the route's own permission is checked here, independent of the layout. */

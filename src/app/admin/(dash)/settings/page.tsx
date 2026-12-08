@@ -52,12 +52,12 @@ export default async function SettingsPage() {
           <h2 id="sec-h" className="m-0 font-display text-2xl text-heading">Security (Super Admin)</h2>
           <SecurityForm action={saveSecuritySettings} row={settings.data as Record<string, unknown>} />
           <div className="card mt-4 p-5 text-sm">
-            <h3 className="m-0 text-base font-semibold">Checklist for the Supabase project (do these in the Supabase dashboard)</h3>
+            <h3 className="m-0 text-base font-semibold">Security checklist</h3>
             <ul className="m-0 mt-2 grid gap-1 ps-5">
-              <li>Authentication → Sign In / Providers → <strong>turn OFF “Allow new users to sign up”</strong>. Admin accounts are only created here, by the Super Admin.</li>
-              <li>Authentication → Multi-Factor → enable <strong>TOTP</strong>, then tick “Require two-step verification” for the Super Admin and Treasurer accounts.</li>
-              <li>Never put the service-role key in a <code>NEXT_PUBLIC_</code> variable. It belongs only in the server environment.</li>
-              <li>Database → Backups: check daily backups are on (see docs/SETUP.md for restore steps).</li>
+              <li>There is <strong>no public registration</strong>. Admin accounts are only created here, by the Super Admin. <code>/admin/setup</code> stops working as soon as the first account exists.</li>
+              <li>Tick “Require two-step verification” for the Super Admin and Treasurer accounts (Users &amp; Roles). They enrol an authenticator app at their next sign-in.</li>
+              <li>Keep <code>DATABASE_URL</code> and <code>ADMIN_SETUP_TOKEN</code> only in the Vercel server environment. Never put them in a <code>NEXT_PUBLIC_</code> variable, a file in the repository or a chat.</li>
+              <li>Neon keeps a short restore history on the free plan; export the ledgers (Reports → Export) regularly as an extra copy (see docs/SETUP.md).</li>
             </ul>
           </div>
         </section>

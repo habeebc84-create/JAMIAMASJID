@@ -3,7 +3,7 @@
  *
  * Designations (Super Admin, Imam, Treasurer, Editor) are only TEMPLATES: when an
  * account is created the Super Admin applies a template and can then tick/untick
- * individual module × action permissions. The database (supabase/migrations,
+ * individual module × action permissions. The database (db/migrations,
  * function public.has_perm) enforces exactly the same rules, so hiding a button
  * here is never the only protection.
  */
@@ -260,7 +260,7 @@ export function announcementModule(category: unknown): Module {
 
 export const USERNAME_RE = /^[a-z0-9](?:[a-z0-9._-]{1,30})[a-z0-9]$/;
 
-/** Password policy for temporary and new passwords (checked server-side; Supabase hashes). */
+/** Password policy for temporary and new passwords (checked server-side; stored only as scrypt hashes). */
 export function passwordProblems(pw: string, username = ""): string[] {
   const p: string[] = [];
   if (pw.length < 12) p.push("at least 12 characters");

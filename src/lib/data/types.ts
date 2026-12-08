@@ -110,5 +110,5 @@ export type SiteData = {
   content: PublishedContent[];
   translations: Partial<Record<Locale, Record<string, string>>>;
   committee: { id: string; full_name: string; position: string }[];
-  source: "supabase" | "local";
+  source: "database" | "local";
 };

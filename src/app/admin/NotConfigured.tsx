@@ -5,10 +5,9 @@ export function NotConfigured() {
     <main className="container-x max-w-2xl py-16">
       <h1 className="font-display text-4xl text-heading">Admin is not connected yet</h1>
       <p className="text-ink-muted">
-        The dashboard needs a Supabase project. Set <code>NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
-        <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> and the server-only <code>SUPABASE_SERVICE_ROLE_KEY</code> (see{" "}
-        <code>.env.example</code> and <code>docs/SETUP.md</code>), run the SQL in <code>supabase/migrations</code> and{" "}
-        <code>supabase/seed.sql</code>, then create the first Super Admin with <code>scripts/provision-super-admin.mjs</code>.
+        The dashboard needs a PostgreSQL database. Add a free Neon database to this Vercel project (Storage → Neon), which
+        sets <code>DATABASE_URL</code>, add <code>ADMIN_SETUP_TOKEN</code>, redeploy, then open <code>/admin/setup</code> to
+        create the first Super Admin (see <code>docs/SETUP.md</code>). The tables are created automatically.
       </p>
       <p className="text-ink-muted">The public website keeps working from verified local data until then.</p>
       <Link href="/en" className="btn btn-outline btn-sm mt-4">Back to the website</Link>

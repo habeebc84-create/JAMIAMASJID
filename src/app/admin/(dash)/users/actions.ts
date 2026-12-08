@@ -3,19 +3,18 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { dbError, FIXTURE_REFUSAL, NOT_PERMITTED, requireAction, type ActionState } from "@/lib/admin/context";
-import { authEmailFor, createServiceClient } from "@/lib/supabase/service";
+import { createAccount, deleteAccount, resetTotp, setBanned, setPassword } from "@/lib/auth/accounts";
+import { destroyAllSessions } from "@/lib/auth/session";
+import { createDbClient } from "@/lib/db/client";
 import { DESIGNATIONS, passwordProblems, sanitizeGrants, USERNAME_RE } from "@/lib/permissions";
 
 /**
  * User management. SUPER ADMIN ONLY: every action re-checks users/permissions
  * permission (which only an active Super Admin can hold) and the database
- * functions admin_* check is_super_admin() again. The service-role client is
- * used ONLY for Supabase Auth admin calls (create user, set temporary password,
- * ban) and only after that check. Passwords are never stored or shown by this app;
- * Supabase Auth hashes them.
+ * functions admin_* check is_super_admin() again. Trusted owner-level calls
+ * (create the auth record, set a temporary password, block sign-in) happen ONLY
+ * after that check. Passwords are stored only as scrypt hashes and never shown.
  */
-
-const NO_SERVICE: ActionState = { error: "Creating accounts and resetting passwords needs SUPABASE_SERVICE_ROLE_KEY in the server environment (never in the browser)." };
 const uid = z.uuid();
 const on = (f: FormData, k: string) => f.get(k) === "on" || f.get(k) === "true";
 
@@ -44,19 +43,16 @@ export async function createAdminUser(_p: ActionState, form: FormData): Promise<
   const active = form.get("status") !== "suspended";
   if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
 
-  const service = createServiceClient();
-  if (!service) return NO_SERVICE;
+  const service = createDbClient({ kind: "owner" });
   const { data: taken } = await service.from("profiles").select("id").eq("username", d.username).maybeSingle();
   if (taken) return { error: "That username is already in use.", fieldErrors: { username: "Already in use" } };
 
-  const { data: created, error } = await service.auth.admin.createUser({
-    email: authEmailFor(d.username),
-    password: d.password,
-    email_confirm: true,
-    app_metadata: { jm_provisioned: true, username: d.username, full_name: d.full_name, created_by: ctx.id.userId },
-  });
-  if (error || !created.user) return { error: "Could not create the account. Try a different username." };
-  const newId = created.user.id;
+  let newId: string;
+  try {
+    newId = await createAccount({ username: d.username, fullName: d.full_name, password: d.password, createdBy: ctx.id.userId });
+  } catch {
+    return { error: "Could not create the account. Try a different username." };
+  }
 
   // Designation + individual permissions, as the signed-in Super Admin (database re-checks).
   const steps = [
@@ -67,7 +63,7 @@ export async function createAdminUser(_p: ActionState, form: FormData): Promise<
   for (const step of steps) {
     const { error: e } = await step();
     if (e) {
-      await service.auth.admin.deleteUser(newId); // roll back: no half-made accounts
+      await deleteAccount(newId); // roll back: no half-made accounts
       return dbError(e.message);
     }
   }
@@ -124,9 +120,9 @@ export async function setAccountStatus(_p: ActionState, form: FormData): Promise
   if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
   const { error } = await ctx.db.rpc("admin_set_status", { p_user: id.data, p_status: status.data });
   if (error) return dbError(error.message);
-  // also block new sign-ins at the Auth level
-  const service = createServiceClient();
-  if (service) await service.auth.admin.updateUserById(id.data, { ban_duration: status.data === "suspended" ? "876000h" : "none" });
+  // also block new sign-ins at the account level and end every session now
+  await setBanned(id.data, status.data === "suspended");
+  if (status.data === "suspended") await destroyAllSessions(id.data);
   revalidatePath("/admin/users");
   return { ok: status.data === "suspended" ? "Account suspended and signed out everywhere." : "Account reactivated." };
 }
@@ -155,11 +151,14 @@ export async function resetPassword(_p: ActionState, form: FormData): Promise<Ac
   if (problems.length) return { error: `Temporary password needs ${problems.join(", ")}.` };
   if (pw !== confirm) return { error: "The passwords do not match." };
   if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
-  const service = createServiceClient();
-  if (!service) return NO_SERVICE;
-  const { error: authErr } = await service.auth.admin.updateUserById(id.data, { password: pw });
-  if (authErr) return { error: "Could not set the temporary password." };
+  // the database re-checks Super Admin first; only then is the new hash written
   const { error } = await ctx.db.rpc("admin_mark_password_reset", { p_user: id.data });
   if (error) return dbError(error.message);
-  return { ok: "Temporary password set. The user must change it at next sign-in. Tell them in person — it is not shown again." };
+  try {
+    await setPassword(id.data, pw);
+    await resetTotp(id.data); // a lost phone is the usual reason: they enrol again at next sign-in
+  } catch {
+    return { error: "Could not set the temporary password." };
+  }
+  return { ok: "Temporary password set and two-step verification reset. The user must change the password at next sign-in. Tell them in person — it is not shown again." };
 }

@@ -2,11 +2,10 @@
 import { useActionState } from "react";
 import { verifyMfa, type LoginState } from "../actions";
 
-export function MfaForm({ factorId }: { factorId: string }) {
+export function MfaForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(verifyMfa, {});
   return (
     <form action={action} className="card mt-6 space-y-4 p-6" noValidate>
-      <input type="hidden" name="factor_id" value={factorId} />
       <div>
         <label htmlFor="code" className="block text-sm font-semibold">6-digit code</label>
         <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required className="field mt-1 text-center font-mono text-2xl tracking-[0.4em]" />

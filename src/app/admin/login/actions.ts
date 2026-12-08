@@ -2,8 +2,11 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createSessionClient } from "@/lib/supabase/server";
-import { authEmailFor, createServiceClient } from "@/lib/supabase/service";
+import { createDbClient } from "@/lib/db/client";
+import { isDbConfigured } from "@/lib/db/runner";
+import { findLogin, passwordHashOf, setPassword, getTotp, consumeTotpStep } from "@/lib/auth/accounts";
+import { createSession, destroySession, elevateSession } from "@/lib/auth/session";
+import { verifyPassword, verifyTotp } from "@/lib/auth/crypto";
 import { loginRateLimit, clearLoginRateLimit } from "@/lib/rate-limit";
 import { USERNAME_RE, passwordProblems } from "@/lib/permissions";
 import { getAdmin, toIdentity } from "@/lib/admin/context";
@@ -17,13 +20,14 @@ const credentials = z.object({
   username: z.string().trim().toLowerCase().regex(USERNAME_RE),
   password: z.string().min(1).max(128),
 });
+const owner = () => createDbClient({ kind: "owner" });
 
 async function clientIp() {
   const h = await headers();
   return (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "local";
 }
 
-/** Username + password sign-in. The username is mapped to the internal Supabase Auth email on the server. */
+/** Username + password sign-in, checked against the scrypt hash in auth.users. */
 export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
   const ip = await clientIp();
   const parsed = credentials.safeParse({ username: form.get("username"), password: form.get("password") });
@@ -41,48 +45,41 @@ export async function signIn(_prev: LoginState, form: FormData): Promise<LoginSt
     (await cookies()).set(FIXTURE_COOKIE, username, { httpOnly: true, sameSite: "strict", path: "/admin", secure: process.env.NODE_ENV === "production" });
     redirect("/admin");
   }
+  if (!isDbConfigured()) return { error: "Admin is not connected to a database yet." };
 
-  const supabase = await createSessionClient();
-  if (!supabase) return { error: "Admin is not connected to Supabase yet." };
-
-  // Look up the internal auth email for this username (service role, server only).
-  let email = authEmailFor(username);
-  const service = createServiceClient();
-  if (service) {
-    const { data, error } = await service.from("profiles").select("auth_email").eq("username", username).maybeSingle();
-    if (error) {
-      console.error("[admin] Staff sign-in lookup failed:", error.code);
-      return AUTH_UNAVAILABLE;
-    }
-    if (data?.auth_email) email = String(data.auth_email);
+  let record;
+  try {
+    record = await findLogin(username);
+  } catch (err) {
+    console.error("[admin] Staff sign-in lookup failed:", (err as { code?: string }).code ?? (err as Error).message);
+    return AUTH_UNAVAILABLE;
   }
-
-  const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
-  if (error) {
-    if (error.status === 429) return { error: "Too many attempts. Wait a few minutes and try again." };
-    if (!error.status || error.status >= 500 || error.code === "bad_jwt") {
-      console.error("[admin] Authentication service failed:", error.code ?? error.status);
-      return AUTH_UNAVAILABLE;
-    }
-    if (service) await service.rpc("service_log_failed_login", { p_username: username });
+  // always hash, so an unknown username takes as long as a wrong password
+  const ok = await verifyPassword(parsed.data.password, record?.password_hash);
+  if (!record || !ok) {
+    await owner().rpc("service_log_failed_login", { p_username: username });
     return GENERIC; // never reveal whether the username exists
   }
-  await clearLoginRateLimit(`user:${username}`);
-  await supabase.rpc("log_admin_event", { p_action: "LOGIN", p_table: "session" });
+  if (record.banned) return { error: "This account is suspended. Contact the Super Admin." };
 
-  // same client: it already holds the new session in memory
-  const { data: raw, error: contextError } = await supabase.rpc("my_admin_context");
+  const h = await headers();
+  const session = await createSession(record.id, "aal1", h.get("user-agent") ?? "");
+  await clearLoginRateLimit(`user:${username}`);
+  const db = createDbClient({ kind: "user", claims: session.claims });
+  await db.rpc("log_admin_event", { p_action: "LOGIN", p_table: "session" });
+
+  const { data: raw, error: contextError } = await db.rpc("my_admin_context");
   if (!raw || contextError) {
-    await supabase.auth.signOut({ scope: "local" });
+    await destroySession();
     if (contextError) {
       console.error("[admin] Staff permissions lookup failed:", contextError.code);
       return AUTH_UNAVAILABLE;
     }
-    return GENERIC; // an auth user without a provisioned admin profile gets nothing
+    return GENERIC;
   }
   const id = toIdentity(raw as Record<string, unknown>);
   if (id.status !== "active") {
-    await supabase.auth.signOut({ scope: "local" });
+    await destroySession();
     return { error: "This account is suspended. Contact the Super Admin." };
   }
   if (id.mustChangePassword) redirect("/admin/login/change-password");
@@ -95,10 +92,10 @@ export async function signOut() {
     (await cookies()).delete({ name: FIXTURE_COOKIE, path: "/admin" });
     redirect("/admin/login");
   }
-  const supabase = await createSessionClient();
-  if (supabase) {
-    await supabase.rpc("log_admin_event", { p_action: "LOGOUT", p_table: "session" });
-    await supabase.auth.signOut({ scope: "local" });
+  if (isDbConfigured()) {
+    const ctx = await getAdmin();
+    if (typeof ctx !== "string") await ctx.db.rpc("log_admin_event", { p_action: "LOGOUT", p_table: "session" });
+    await destroySession();
   }
   redirect("/admin/login?signed_out=1");
 }
@@ -121,40 +118,34 @@ export async function changePassword(_prev: LoginState, form: FormData): Promise
   const ok = await loginRateLimit(`pw:${ctx.id.userId}`, 5, 15 * 60);
   if (!ok) return { error: "Too many attempts. Please wait 15 minutes." };
 
-  const supabase = await createSessionClient();
-  const service = createServiceClient();
-  if (!supabase || !service) return { error: "Password change needs the server key (SUPABASE_SERVICE_ROLE_KEY). Ask the Super Admin." };
-  const { data: prof } = await service.from("profiles").select("auth_email").eq("id", ctx.id.userId).maybeSingle();
-  const email = String(prof?.auth_email ?? authEmailFor(ctx.id.username));
-  const check = await supabase.auth.signInWithPassword({ email, password: current });
-  if (check.error) return { error: "The current password is not correct." };
-
-  const { error } = await supabase.auth.updateUser({ password: next });
-  if (error) return { error: "Could not change the password. Try a stronger password." };
-  const { error: completionError } = await service.rpc("service_complete_password_change", { p_user: ctx.id.userId });
+  if (!(await verifyPassword(current, await passwordHashOf(ctx.id.userId)))) return { error: "The current password is not correct." };
+  await setPassword(ctx.id.userId, next);
+  const { error: completionError } = await owner().rpc("service_complete_password_change", { p_user: ctx.id.userId });
   if (completionError) {
     console.error("[admin] Password change could not be finalized:", completionError.code);
     return { error: "Your new password was saved, but account setup could not finish. Use the new password as your current password when you retry, or contact the Super Admin." };
   }
-  if (ctx.id.mfaRequired) redirect("/admin/login/mfa");
+  if (ctx.id.mfaRequired && ctx.id.aal !== "aal2") redirect("/admin/login/mfa");
   redirect("/admin?password_changed=1");
 }
 
 const code = z.string().trim().regex(/^\d{6}$/);
 
-/** TOTP verification (Supabase Auth MFA). Raises the session to aal2. */
+/** TOTP verification. Raises the server session to aal2. */
 export async function verifyMfa(_prev: LoginState, form: FormData): Promise<LoginState> {
   if (fixturesEnabled()) return { error: "Fixture mode: MFA is not available." };
-  const supabase = await createSessionClient();
-  if (!supabase) redirect("/admin/login");
-  const factorId = z.uuid().safeParse(form.get("factor_id"));
+  const ctx = await getAdmin();
+  if (typeof ctx === "string" || !ctx.sessionId) redirect("/admin/login");
   const c = code.safeParse(form.get("code"));
-  if (!factorId.success || !c.success) return { error: "Enter the 6-digit code from your authenticator app." };
-  const { data: user } = await supabase.auth.getUser();
-  const ok = await loginRateLimit(`mfa:${user.user?.id ?? "x"}`, 6, 15 * 60);
+  if (!c.success) return { error: "Enter the 6-digit code from your authenticator app." };
+  const ok = await loginRateLimit(`mfa:${ctx.id.userId}`, 6, 15 * 60);
   if (!ok) return { error: "Too many attempts. Please wait 15 minutes." };
-  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factorId.data, code: c.data });
-  if (error) return { error: "That code did not work. Check the time on your phone and try again." };
-  await supabase.rpc("log_admin_event", { p_action: "MFA", p_table: "session" });
+  const totp = await getTotp(ctx.id.userId);
+  const step = totp.secret ? verifyTotp(totp.secret, c.data) : null;
+  if (step === null || !(await consumeTotpStep(ctx.id.userId, step))) {
+    return { error: "That code did not work. Check the time on your phone and try again." };
+  }
+  await elevateSession(ctx.sessionId);
+  await ctx.db.rpc("log_admin_event", { p_action: "MFA", p_table: "session" });
   redirect("/admin");
 }

@@ -1,7 +1,7 @@
 import type { SiteData, MediaAsset } from "./types";
 
 /**
- * Local fallback content, used when Supabase is not configured.
+ * Local fallback content, used when no database is configured.
  * VERIFIED-ONLY: everything not confirmed by the masjid committee is empty,
  * so the site shows "Timings to be confirmed" and proper empty states.
  */
@@ -10,7 +10,7 @@ import type { SiteData, MediaAsset } from "./types";
  * Photo register. Real photos of Jamia Masjid, Devapatla, supplied by the site owner on 1 Dec 2026
  * (files in public/media/, metadata stripped). Credits and permission state are in
  * docs/PHOTO-CREDITS.md. Do NOT point these at Google Maps URLs, stock photos or AI images.
- * Once Supabase is connected, published media_assets rows replace these per slot.
+ * Once the database is connected, published media_assets rows replace these per slot.
  */
 const SUPPLIED = "";
 const PERMISSION_PENDING = "";

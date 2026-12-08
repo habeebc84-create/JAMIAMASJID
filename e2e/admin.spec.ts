@@ -2,11 +2,11 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 /**
- * Admin UI in FIXTURE MODE (server started with JM_ADMIN_FIXTURES=1 and no Supabase):
+ * Admin UI in FIXTURE MODE (server started with JM_ADMIN_FIXTURES=1 and no DATABASE_URL):
  * sample accounts, sample permissions, every write refused. This exercises routing,
  * per-role navigation, server-side route guards, the permission matrix UI, exports'
- * permission checks, accessibility and Day/Night. It does NOT test a real Supabase
- * project (see tests/db for the database rules, run against PGlite).
+ * permission checks, accessibility and Day/Night. It does NOT test a real database
+ * (see tests/db — PGlite — and e2e/live-db.spec.ts for the real-database flow).
  */
 const SHOTS = "screenshots/admin";
 

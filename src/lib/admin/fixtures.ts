@@ -2,17 +2,17 @@ import "server-only";
 /**
  * FIXTURE MODE — local UI testing only (Playwright, screenshots, design review).
  *
- * Enabled only when JM_ADMIN_FIXTURES=1 AND Supabase is NOT configured AND the
+ * Enabled only when JM_ADMIN_FIXTURES=1 AND no database is configured AND the
  * app is not running on Vercel. It serves clearly-labelled SAMPLE rows through a
- * tiny stand-in for the Supabase query builder, and refuses every write, so the
+ * tiny stand-in for the query builder, and refuses every write, so the
  * admin screens can be exercised without a real project. It is never a way in to
- * real data: with Supabase configured, fixture mode is impossible.
+ * real data: with DATABASE_URL set, fixture mode is impossible.
  */
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { isDbConfigured } from "@/lib/db/runner";
 import { templatePermissions, type Designation } from "@/lib/permissions";
 
 export function fixturesEnabled(): boolean {
-  return process.env.JM_ADMIN_FIXTURES === "1" && !isSupabaseConfigured() && !process.env.VERCEL;
+  return process.env.JM_ADMIN_FIXTURES === "1" && !isDbConfigured() && !process.env.VERCEL;
 }
 
 export const FIXTURE_COOKIE = "jm-fixture-user";
@@ -81,7 +81,7 @@ class FixtureQuery implements PromiseLike<Result> {
   }
 }
 
-/** Minimal stand-in for the parts of SupabaseClient the admin pages use. */
+/** Minimal stand-in for the parts of DbClient the admin pages use. */
 export function createFixtureClient(userId: string) {
   const data = tables();
   return {

@@ -11,19 +11,17 @@ const bundledMedia = existsSync(mediaDir)
   : [];
 
 const isDev = process.env.NODE_ENV !== "production";
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
 
 // Content Security Policy. Next.js App Router streams inline bootstrap scripts,
 // so script-src keeps 'unsafe-inline' (no nonce, which would force every page to be dynamic).
-// Everything else is locked to self + the two origins we actually use.
+// Everything else is locked to self (uploaded files are served from /api/files) + the map embed.
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${supabaseOrigin ? " " + supabaseOrigin : ""}`,
+  "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self'${supabaseOrigin ? " " + supabaseOrigin : ""}${isDev ? " ws:" : ""}`,
+  `connect-src 'self'${isDev ? " ws:" : ""}`,
   "frame-src https://www.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -48,10 +46,9 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 90],
-    remotePatterns: supabaseOrigin
-      ? [{ protocol: "https", hostname: new URL(supabaseOrigin).hostname, pathname: "/storage/v1/object/**" }]
-      : [],
   },
+  // the SQL migrations are read from disk on the first database request
+  outputFileTracingIncludes: { "/**": ["./db/**/*.sql"] },
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
   },

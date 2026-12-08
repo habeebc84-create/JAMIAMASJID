@@ -1,3 +1,57 @@
+# Round 8 Dec 2026: admin moved off Supabase (plain PostgreSQL on free Neon)
+
+The owner asked for a working admin **without Supabase** (his Supabase login was rejected and the free-project limit was an issue). The admin now runs on any PostgreSQL database — free **Neon** attached through the Vercel Marketplace sets `DATABASE_URL` — with its own sign-in. The public design is unchanged; nothing on the public pages changed.
+
+## What changed
+- **Data layer.** `postgres` (postgres.js, Unlicense) over `DATABASE_URL`/`POSTGRES_URL`. `src/lib/db/client.ts` keeps the same query style the admin pages already used (select / insert / update / delete / filters / rpc / file storage), but each statement runs in its own transaction with the signed-in user's identity set, so the **existing RLS policies and guard triggers still enforce every permission** in Postgres, as well as the server checks.
+- **Migrations.** `supabase/` → `db/`. New `db/migrations/0000_platform.sql` provides the database roles, `auth.users` / `auth.sessions`, `auth.uid()` / `auth.jwt()` and `storage.objects` (files in Postgres with size/type checks). Applied automatically on the first admin request (advisory lock, `app_meta.schema_migrations`, seed re-run only when changed) or with `npm run db:migrate`.
+- **Own sign-in.** scrypt password hashes (Node built-in crypto); server-side sessions (random HttpOnly Secure SameSite=Lax cookie, SHA-256 in the DB, 12 h expiry, deleted on sign-out / suspension / reset); DB-backed rate limits; forced password change; TOTP (RFC 6238, QR code, replay blocked) with aal1 → aal2 sessions.
+- **First Super Admin: `/admin/setup`.** Works only while there are **zero** accounts AND the form supplies `ADMIN_SETUP_TOKEN` (24+ chars, constant-time compare, 5 tries / 15 min / IP). Creates **jmsuperadmin** with the password typed on that page, in one locked transaction; then off for good. The login page links to it only while no account exists.
+- **Uploads.** Stored in Postgres (`storage.objects`) and served by `/api/files/<bucket>/<path>`, which re-checks RLS on each request (public only for published photos; receipts staff-only). No extra service or key. Keep files under ~4 MB on Vercel. `public/media` photos are unchanged.
+- **Removed.** `@supabase/ssr`, `@supabase/supabase-js`, `src/lib/supabase/`, the Supabase provisioning script and bootstrap SQL, Supabase origins in the CSP.
+- **No env vars:** the public site works exactly as before (calculated "Approx." times); the admin shows "Admin is not connected yet".
+
+## The 11 compulsory steps (this round)
+| # | Step | Status |
+|---|---|---|
+| 1 | Ask | Done. Owner's words "without supabase u add" (8 Dec 21:37 IST); username jmsuperadmin chosen by him earlier. |
+| 2 | Understand repo | Done. Fresh repo copy at 426f4db; every Supabase call site mapped before changing. |
+| 3 | Research | Done. Free hosting stack: Neon free via Vercel Marketplace (sets DATABASE_URL). postgres.js chosen (no native deps, pooled-endpoint safe with prepare:false). |
+| 4 | Plan | Done. Keep the proven RLS rules by providing the small platform layer they need, instead of rewriting 600+ lines of security SQL. |
+| 5 | Design | Done. New pages (/admin/setup, MFA QR) reuse the admin design system; public design untouched. |
+| 6 | Build | Done. |
+| 7 | Effects | Not needed. No visual/motion changes this round. |
+| 8 | Check | Done. Typecheck, lint, build, vitest (unit + PGlite DB + app backend), Playwright fixture suite and a real-database browser suite (results below). |
+| 9 | Security | Done (checks below). Neon-specific items Blocked until the owner connects Neon. |
+| 10 | Host | Done for code (pushed to main → Vercel auto-deploy). **Blocked**: connecting Neon and setting ADMIN_SETUP_TOKEN need the owner's Vercel account. |
+| 11 | Report | Done. This section. |
+
+## Security checks touched this round
+| # | Check | Status |
+|---|---|---|
+| 1 | No username enumeration | Implemented. Same message and a hash run for unknown users. |
+| 3 | /admin protected server-side | Implemented. Session read on the server for every page/action; tested with a real DB. |
+| 4 | Secrets server-only | Implemented. DATABASE_URL / ADMIN_SETUP_TOKEN read only in `server-only` modules; none in git. |
+| 6 | Roles assigned by server | Implemented. Unchanged DB triggers + setup creates only one Super Admin, once. |
+| 11 | OTP expiry + rate limits | Implemented and tested: TOTP ±1 step, no reuse; login/MFA/setup rate limits in the DB. |
+| 12 | RLS on | Implemented and tested (PGlite + wire-protocol server). **Blocked**: running on Neon is the owner's step. |
+| 13 | .env protected | Implemented. `.env.example` lists names only. |
+| 14 | Safe file uploads | Implemented: magic-byte check, size/type limits in the DB, RLS on reads. Upload → publish not yet clicked through on a real DB. |
+
+## Results (8 Dec 2026)
+- **Typecheck**: clean. **Lint**: 0 errors, 0 warnings. **Build** (Next 16.4.6, no env vars): succeeded.
+- **Vitest: 125 passed** (4 files): prayer logic, admin rules, Postgres RLS + triggers (35), and the new app backend (17: setup rules incl. a concurrent double-submit, scrypt, RFC 6238 TOTP vectors + replay, sessions + revocation, query builder as anon / staff / owner, RPCs, file storage RLS, migration idempotency).
+- **Playwright, fixture mode: 40 passed** (public site + admin; 4 skipped = the live-DB spec).
+- **Playwright, real database: 4 passed** (`e2e/live-db.spec.ts`, production build against an empty PostgreSQL wire-protocol server — PGlite socket server): auto-migration → setup refuses a wrong token → creates jmsuperadmin → page switched off → wrong password refused → sign-in (HttpOnly, SameSite=Lax cookie) → users / prayers / audit log (LOGIN row) → sign-out → TOTP required → wrong code refused → right code → Super Admin creates an Editor → Editor forced to change password → Editor reaches Gallery, is refused Users and Donations.
+- `npm run db:migrate` against the same server: applied all 5 files, second run "already up to date".
+- A real bug was found and fixed by the wire-protocol test (PGlite in-process had hidden it): postgres.js double-encoded JSON parameters; every parameter is now sent as text and cast in SQL.
+
+**Not tested:** Neon itself (network, its role privileges for `0000_platform.sql`, cold starts), Vercel's bundling of `db/*.sql` on a real deploy with a database, donation two-person verify / receipt upload / photo publish clicked through on a real DB, real phones.
+
+---
+
+*The sections below describe the 1 Dec round. Where they mention Supabase, this round replaced it.*
+
 # Final report: Jamia Masjid, Devapatla (photos + 4-role admin + playbook pass)
 
 Date: 1 Dec 2026 (IST). **Nothing in this round has been pushed or deployed.** The live repo/Vercel is still at the earlier pushed commits (d19fd49a / 5b340d20). All work is local in `~/workspace/jamia-masjid`.

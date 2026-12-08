@@ -1,6 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import { createPublicClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/client";
+import { isDbConfigured } from "@/lib/db/runner";
+import { ensureMigrated } from "@/lib/db/migrate";
+
+/** Anonymous database client: Row Level Security only lets it read published rows. */
+const createPublicClient = () => (isDbConfigured() ? createDbClient({ kind: "anon" }) : null);
 import { isLocale } from "@/lib/i18n/config";
 import { LOCAL_DATA, MEDIA_REGISTER } from "./seed";
 import { bundledPhotoVisible } from "./media";
@@ -55,7 +60,7 @@ function mapEvent(e: Row): SiteData["events"][number] {
 export const getPublicEvent = cache(async (slug: string) => {
   const site = await getSiteData();
   const listed = site.events.find((event) => event.slug === slug);
-  if (listed || site.source !== "supabase") return listed;
+  if (listed || site.source !== "database") return listed;
 
   const db = createPublicClient();
   if (!db) return undefined;
@@ -65,13 +70,19 @@ export const getPublicEvent = cache(async (slug: string) => {
 });
 
 /**
- * Loads all public content. Uses Supabase (anon key, RLS-filtered) when configured,
+ * Loads all public content. Uses the database (anon role, RLS-filtered) when configured,
  * otherwise the verified-only local fallback. A failed query leaves its own section
  * empty while successful queries continue to supply published data.
  */
 export const getSiteData = cache(async (): Promise<SiteData> => {
   const db = createPublicClient();
   if (!db) return LOCAL;
+  try {
+    await ensureMigrated();
+  } catch (err) {
+    console.error("[data] Database unavailable, using local verified-only data:", (err as { code?: string }).code ?? (err as Error).message);
+    return LOCAL;
+  }
   try {
     const [settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay, content, translations, committee, summaries] = await Promise.all([
       db.from("mosque_settings").select("*").eq("id", 1).maybeSingle(),
@@ -96,8 +107,8 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
     }
 
     const publicTranslations: SiteData["translations"] = {};
-    for (const row of translations.data ?? []) {
-      if (!isLocale(row.locale) || typeof row.key !== "string" || typeof row.value !== "string") continue;
+    for (const row of (translations.data ?? []) as Row[]) {
+      if (typeof row.locale !== "string" || !isLocale(row.locale) || typeof row.key !== "string" || typeof row.value !== "string") continue;
       const values = publicTranslations[row.locale] ??= Object.create(null);
       values[row.key] = row.value;
     }
@@ -193,10 +204,10 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
         donationsPaise: Number(report.total_donations_paise),
         expensesPaise: Number(report.total_expenses_paise),
       })),
-      source: "supabase",
+      source: "database",
     };
   } catch (err) {
-    console.error("[data] Supabase read failed, using local verified-only data:", (err as Error).message);
+    console.error("[data] Database read failed, using local verified-only data:", (err as Error).message);
     return LOCAL;
   }
 });
