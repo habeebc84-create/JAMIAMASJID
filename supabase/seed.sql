@@ -1,1 +1,0 @@
--- Moved to db/seed.sql (8 Dec 2026). This placeholder is not used.
