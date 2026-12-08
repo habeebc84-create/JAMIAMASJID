@@ -1,1 +1,0 @@
--- Moved to db/migrations/0002_security.sql (8 Dec 2026). This placeholder is not used.
