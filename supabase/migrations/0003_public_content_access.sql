@@ -1,1 +1,0 @@
--- Moved to db/migrations/0003_public_content_access.sql (8 Dec 2026). This placeholder is not used.
