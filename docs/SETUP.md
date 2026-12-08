@@ -49,12 +49,28 @@ Then:
 2. Change the password.
 3. Set up two-step verification.
 
+### 5b. First Super Admin without a computer (browser only)
+No password goes through chat, git or this repo. You type it only into Supabase's own form.
+1. Supabase → Authentication → Users → **Add user → Create new user**.
+   - Email: `<username>@staff.jamia-masjid.invalid`, for example `admin@staff.jamia-masjid.invalid`.
+   - Password: a temporary one (12+ characters, upper + lower case, a number).
+   - Tick **Auto Confirm User**.
+2. SQL Editor: paste `supabase/bootstrap-first-super-admin.sql`, change `v_username` and `v_full_name` at the top (the username must match the e-mail's part before the @), and click **Run**.
+   - It refuses if a Super Admin already exists or if the user from step 1 is missing.
+3. Sign in at `/admin/login` with the **username** (not the e-mail). Change the password, then set up two-step verification.
+
 ## 6. Other accounts
 Create them in Admin → Users & Roles. Each one gets:
 - a role template;
 - a temporary password, which must be changed at first sign-in.
 
 Adjust each person's permissions in Admin → Permissions.
+
+## 6b. Prayer timings (Admin → Prayer Timings)
+- **Prayer timetables**: one row per period (e.g. "December 2026", valid 1–31 Dec). Enter Adhan and Jamaat in IST, 24-hour. Leave a time empty if it is not confirmed; the site then shows the calculated start time labelled "Approx." (Karachi method, Hanafi Asr). Jamaat and Jumu'ah are never estimated.
+- Publishing needs the Approve and Publish permissions. A "Publish at" time hides it until then. A Ramadan timetable wins over a regular one on the same dates; otherwise the one with the latest "valid from" wins.
+- **One-day changes**: change one prayer on one date (Eid, a moved Jamaat) without editing the timetable. Only published changes show.
+- Jamaat cannot be earlier than Adhan; the form refuses it.
 
 ## 7. Content the committee must supply
 Admin → Prayer Times, Content, Gallery, Donations settings. See docs/UNVERIFIED-CONTENT.md.

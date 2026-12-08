@@ -47,6 +47,42 @@ describe("admin form validation", () => {
   });
 });
 
+describe("prayer timetable admin", () => {
+  const f = GENERIC_MODULES.prayers!.fields;
+  it("rejects a Jamaat earlier than its Adhan", () => {
+    const r = parseForm(f, fd({ label: "Winter", "times.asr.adhan": "16:15", "times.asr.jamaat": "16:00", status: "draft" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.times).toMatch(/Asr: Jamaat cannot be before Adhan/);
+  });
+  it("accepts times with seconds (as stored by Postgres) and keeps HH:MM", () => {
+    const r = parseForm(f, fd({ label: "Winter", "times.fajr.adhan": "05:05:00", "times.fajr.jamaat": "05:30:00", taraweeh_time: "20:15:00", status: "draft" }));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect((r.data.times as Record<string, unknown>).fajr).toEqual({ adhan: "05:05", jamaat: "05:30" });
+      expect(r.data.taraweeh_time).toBe("20:15");
+    }
+  });
+  it("rejects valid-to before valid-from", () => {
+    const r = parseForm(f, fd({ label: "Winter", valid_from: "2026-12-31", valid_to: "2026-12-01", status: "draft" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.valid_to).toBeTruthy();
+  });
+  it("one-day changes: date and prayer required, Jamaat not before Adhan", () => {
+    const o = GENERIC_MODULES.prayer_overrides!;
+    expect(o.table).toBe("prayer_overrides");
+    expect(o.module).toBe("prayers");
+    const ok = parseForm(o.fields, fd({ date: "2026-12-11", prayer: "jumuah", adhan: "12:30", jamaat: "13:15", status: "published" }));
+    expect(ok.ok).toBe(true);
+    const missing = parseForm(o.fields, fd({ status: "draft" }));
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(Object.keys(missing.errors).sort()).toEqual(["date", "prayer"]);
+    const order = parseForm(o.fields, fd({ date: "2026-12-11", prayer: "asr", adhan: "16:30", jamaat: "16:10", status: "draft" }));
+    expect(order.ok).toBe(false);
+    const bad = parseForm(o.fields, fd({ date: "2026-12-11", prayer: "sehri", status: "draft" }));
+    expect(bad.ok).toBe(false);
+  });
+});
+
 describe("amounts (no negative or zero values)", () => {
   it("converts rupees to paise", () => expect(amountSchema.parse("500.5")).toBe(50050));
   it("rejects negative, zero and junk", () => {

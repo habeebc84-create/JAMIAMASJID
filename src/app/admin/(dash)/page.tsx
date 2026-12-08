@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePage, type AdminContext } from "@/lib/admin/context";
 import { can, DESIGNATION_LABELS, visibleRoutes } from "@/lib/permissions";
-import { DAILY_PRAYERS, emptyTimes, istDateString, timesForDate, to12h, type PrayerKey, type PrayerSchedule } from "@/lib/prayer";
+import { DAILY_PRAYERS, emptyTimes, istDateString, timesForDate, to12h, type PrayerKey, type PrayerOverride, type PrayerSchedule } from "@/lib/prayer";
 import { Empty, fmtDate, inr, MonthlyChart, Notice, PageHeader, StatCard } from "./ui";
 
 export const metadata = { title: "Overview" };
@@ -17,7 +17,10 @@ async function count(ctx: AdminContext, table: string, filter?: [string, string]
 
 /** Imam: today's confirmed timings and religious work waiting. */
 async function ImamPanel({ ctx }: { ctx: AdminContext }) {
-  const { data } = await ctx.db.from("prayer_schedules").select("*").limit(100);
+  const [{ data }, { data: overrideRows }] = await Promise.all([
+    ctx.db.from("prayer_schedules").select("*").limit(100),
+    ctx.db.from("prayer_overrides").select("*").eq("status", "published").eq("date", istDateString(new Date())),
+  ]);
   const now = new Date();
   const schedules: PrayerSchedule[] = ((data ?? []) as Record<string, unknown>[]).map((r) => {
     const raw = (r.times ?? {}) as Record<string, { adhan?: string | null; jamaat?: string | null }>;
@@ -25,7 +28,10 @@ async function ImamPanel({ ctx }: { ctx: AdminContext }) {
     for (const k of Object.keys(times) as PrayerKey[]) times[k] = { adhan: raw[k]?.adhan ?? null, jamaat: raw[k]?.jamaat ?? null };
     return { id: String(r.id), label: String(r.label ?? ""), validFrom: (r.valid_from as string) ?? null, validTo: (r.valid_to as string) ?? null, isRamadan: Boolean(r.is_ramadan), status: r.status === "published" ? "published" : "draft", publishAt: (r.publish_at as string) ?? null, times, updatedAt: String(r.updated_at ?? "") };
   });
-  const { times, schedule } = timesForDate(schedules, [], istDateString(now), now);
+  const overrides: PrayerOverride[] = ((overrideRows ?? []) as Record<string, unknown>[])
+    .filter((o) => typeof o.prayer === "string" && o.prayer in LABEL)
+    .map((o) => ({ date: String(o.date), prayer: o.prayer as PrayerKey, adhan: typeof o.adhan === "string" ? o.adhan.slice(0, 5) : null, jamaat: typeof o.jamaat === "string" ? o.jamaat.slice(0, 5) : null }));
+  const { times, schedule } = timesForDate(schedules, overrides, istDateString(now), now);
   const drafts = schedules.filter((s) => s.status === "draft").length;
   const [religiousDrafts, eduDrafts] = await Promise.all([
     can(ctx.id, "religious_content", "view") ? count(ctx, "announcements", ["status", "draft"]) : Promise.resolve(null),
@@ -37,7 +43,7 @@ async function ImamPanel({ ctx }: { ctx: AdminContext }) {
       <div className="mt-3 grid gap-3 lg:grid-cols-[2fr_1fr]">
         <div className="card overflow-x-auto p-4">
           <p className="m-0 text-sm font-semibold">Today on the website {schedule ? `· ${schedule.label}` : ""}</p>
-          {schedule ? (
+          {schedule || overrides.length ? (
             <table className="admin-table mt-2 w-full border-collapse text-sm">
               <caption className="sr-only">Today&apos;s published Adhan and Jamaat times</caption>
               <thead><tr><th scope="col">Prayer</th><th scope="col">Adhan</th><th scope="col">Jamaat</th></tr></thead>

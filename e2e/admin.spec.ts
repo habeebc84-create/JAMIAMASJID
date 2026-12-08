@@ -190,3 +190,16 @@ test("login rate limit: the 6th wrong attempt for one username is refused", asyn
   for (let i = 0; i < 6; i++) await login(page, "nobody.here", ip);
   await expect(page.getByRole("alert").filter({ hasText: "Too many attempts" })).toBeVisible();
 });
+
+test("prayer timings page: timetable and one-day changes, Jamaat-before-Adhan blocked", async ({ page }) => {
+  await login(page, "imam.sample");
+  await page.goto("/admin/prayers");
+  await expect(page.getByRole("heading", { name: "Prayer timetables" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "One-day changes" })).toBeVisible();
+  await page.goto("/admin/prayers?section=prayers&new=1#prayers");
+  await page.getByLabel("Timetable name (e.g. December 2026)").fill("Test");
+  await page.locator('input[name="times.asr.adhan"]').fill("16:15");
+  await page.locator('input[name="times.asr.jamaat"]').fill("16:00");
+  await page.getByRole("region", { name: "Prayer timetables" }).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Asr: Jamaat cannot be before Adhan" })).toBeVisible();
+});

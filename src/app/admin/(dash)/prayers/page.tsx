@@ -22,6 +22,7 @@ export default async function PrayersPage({ searchParams }: { searchParams: Prom
       </PageHeader>
       {can(ctx.id, "prayers", "publish") && <RamadanToggle on={Boolean(settings?.ramadan_mode)} />}
       <GenericSection mod={GENERIC_MODULES.prayers} ctx={ctx} sp={sp} />
+      <GenericSection mod={GENERIC_MODULES.prayer_overrides} ctx={ctx} sp={sp} />
     </>
   );
 }

@@ -10,7 +10,7 @@ export function RevealObserver() {
     if (!main) return;
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const desktop = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const targets = main.querySelectorAll<HTMLElement>(".reveal, :is(.card, .gallery-tile):not(.reveal *)");
+    const selector = ".reveal, :is(.card, .gallery-tile):not(.reveal *)";
     const observer = "IntersectionObserver" in window && motion.matches
       ? new IntersectionObserver((entries) => {
           for (const { isIntersecting, target } of entries) {
@@ -21,13 +21,22 @@ export function RevealObserver() {
         }, { rootMargin: "0px 0px 36px 0px" })
       : null;
 
-    if (observer) {
-      for (const target of targets) {
+    const seen = new WeakSet<Element>();
+    const observeTargets = () => {
+      if (!observer) return;
+      for (const target of main.querySelectorAll<HTMLElement>(selector)) {
+        if (seen.has(target)) continue;
+        seen.add(target);
         if (!target.classList.contains("is-visible") && target.getBoundingClientRect().top >= window.innerHeight) {
           observer.observe(target);
         }
       }
-    }
+    };
+    observeTargets();
+    // The page body can arrive after this effect (the route's loading boundary streams it in),
+    // so pick up content that is added later as well.
+    const mutations = observer ? new MutationObserver(observeTargets) : null;
+    mutations?.observe(main, { childList: true, subtree: true });
 
     const layers = [...main.querySelectorAll<HTMLElement>(".parallax")];
     let frame = 0;
@@ -69,6 +78,7 @@ export function RevealObserver() {
     desktop.addEventListener("change", syncParallax);
     return () => {
       observer?.disconnect();
+      mutations?.disconnect();
       motion.removeEventListener("change", syncParallax);
       desktop.removeEventListener("change", syncParallax);
       stopParallax();

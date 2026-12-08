@@ -71,6 +71,24 @@ export const GENERIC_MODULES: Record<string, GenericModule> = {
     order: { column: "valid_from", ascending: false },
     stamp: "approved_by",
   },
+  prayer_overrides: {
+    id: "prayer_overrides",
+    module: "prayers",
+    path: "/admin/prayers",
+    table: "prayer_overrides",
+    title: "One-day changes",
+    description: "Change one prayer on one date (for example Eid, or a Jamaat moved for a programme) without editing the whole timetable. A published change replaces that prayer's timetable time on that date only. Leave a time empty if it is not confirmed.",
+    fields: [
+      { name: "date", label: "Date", type: "date", required: true },
+      { name: "prayer", label: "Prayer", type: "select", options: ["fajr", "dhuhr", "asr", "maghrib", "isha", "jumuah"], required: true },
+      { name: "adhan", label: "Adhan (IST)", type: "time" },
+      { name: "jamaat", label: "Jamaat (IST)", type: "time" },
+      { name: "note", label: "Note (shown to admins)", type: "text", max: 300 },
+      STATUS,
+    ],
+    list: ["date", "prayer", "adhan", "jamaat", "status"],
+    order: { column: "date", ascending: false },
+  },
   announcements: {
     id: "announcements",
     module: "announcements",
@@ -238,6 +256,9 @@ export function isoToIstLocal(v: unknown): string {
   return new Date(t + 330 * 60_000).toISOString().slice(0, 16);
 }
 
+/** Browsers may submit "HH:MM:SS" when a stored time has seconds; keep HH:MM. */
+const hhmm = (v: string) => (/^\d{2}:\d{2}:\d{2}$/.test(v) ? v.slice(0, 5) : v);
+
 type Parsed = { ok: true; data: Record<string, unknown> } | { ok: false; errors: Record<string, string> };
 
 /** Parse and validate a submitted admin form against the module's fields. Unknown inputs are ignored. */
@@ -269,9 +290,10 @@ export function parseForm(fields: Field[], form: FormData): Parsed {
       case "prayerTimes": {
         const val: Record<string, { adhan: string | null; jamaat: string | null }> = {};
         for (const p of [...PRAYER_KEYS, ...RAMADAN_KEYS]) {
-          const adhan = get(`times.${p}.adhan`);
-          const jamaat = get(`times.${p}.jamaat`);
+          const adhan = hhmm(get(`times.${p}.adhan`));
+          const jamaat = hhmm(get(`times.${p}.jamaat`));
           if ((adhan && !TIME.test(adhan)) || (jamaat && !TIME.test(jamaat))) errors[f.name] = `Invalid time for ${p} (use HH:MM)`;
+          else if (adhan && jamaat && jamaat < adhan) errors[f.name] = `${p === "jumuah" ? "Jumu'ah" : p[0].toUpperCase() + p.slice(1)}: Jamaat cannot be before Adhan`;
           val[p] = { adhan: adhan || null, jamaat: jamaat || null };
         }
         out[f.name] = val;
@@ -289,7 +311,7 @@ export function parseForm(fields: Field[], form: FormData): Parsed {
           select: () => (f.options?.includes(s) ? s : (errors[f.name] = "Invalid choice", null)),
           date: () => (z.iso.date().safeParse(s).success ? s : (errors[f.name] = "Invalid date", null)),
           datetime: () => istLocalToIso(s) ?? (errors[f.name] = "Invalid date/time", null),
-          time: () => (TIME.test(s) ? s : (errors[f.name] = "Use HH:MM", null)),
+          time: () => (TIME.test(s.slice(0, 5)) && /^\d{2}:\d{2}(:\d{2})?$/.test(s) ? s.slice(0, 5) : (errors[f.name] = "Use HH:MM", null)),
           slug: () => (SLUG.test(s) ? s : (errors[f.name] = "Lowercase letters, numbers and dashes only", null)),
           url: () => (z.url({ protocol: /^https$/ }).safeParse(s).success ? s : (errors[f.name] = "Must be an https:// link", null)),
           phone: () => (PHONE.test(s) ? s : (errors[f.name] = "Invalid phone number", null)),
@@ -301,6 +323,7 @@ export function parseForm(fields: Field[], form: FormData): Parsed {
   }
   if (typeof out.valid_from === "string" && typeof out.valid_to === "string" && out.valid_to < out.valid_from) errors.valid_to = "Must be on or after “valid from”";
   if (typeof out.starts_at === "string" && typeof out.ends_at === "string" && out.ends_at < out.starts_at) errors.ends_at = "Must be after the start";
+  if (typeof out.adhan === "string" && typeof out.jamaat === "string" && out.jamaat < out.adhan) errors.jamaat = "Jamaat cannot be before Adhan";
   if (out.show_publicly === true && out.consent_to_publish !== true) errors.show_publicly = "Record the member's consent first";
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data: out };
 }

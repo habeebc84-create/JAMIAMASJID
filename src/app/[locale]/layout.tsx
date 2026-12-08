@@ -48,6 +48,15 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
 }
 
 // Pre-paint theme: saved choice, else the device preference. Avoids a flash of the wrong theme.
+/**
+ * Without JavaScript, React cannot swap the streamed page body in for the loading
+ * boundary's fallback, so the content would stay inside a hidden div. Show it in
+ * place of the fallback (between the header and the footer) instead. The override sits
+ * in the first cascade layer because Tailwind's preflight hides [hidden] with a layered
+ * !important, and important rules in earlier layers win.
+ */
+const noScriptCss = `body{display:flex;flex-direction:column}main:has(.page-loading-mark){display:none}body>div[id^="S:"]{order:1}@layer properties{body>div[hidden][id^="S:"]{display:block!important}}body>footer{order:2}`;
+
 const themeScript = `(function(){try{var t=localStorage.getItem('jm-theme');if(t!=='day'&&t!=='night'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='night'?'#0a2c24':'#f7f4eb')}catch(e){}})();`;
 
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {
@@ -66,6 +75,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     <html lang={meta.htmlLang} dir={meta.dir} data-theme="day" className={fontVariables} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <noscript><style dangerouslySetInnerHTML={{ __html: noScriptCss }} /></noscript>
       </head>
       <body id="top">
         <a href="#main" className="skip-link">{d.nav.skip}</a>

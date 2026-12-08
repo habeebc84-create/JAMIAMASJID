@@ -65,8 +65,8 @@ export function RecordForm({ module, fields, row, cancelHref, canPublish }: { mo
                   {[...PRAYER_KEYS, ...RAMADAN_KEYS].map((p) => (
                     <div key={p} className="grid grid-cols-[5rem_1fr_1fr] items-center gap-2 sm:col-span-3">
                       <span className="text-sm capitalize">{p === "jumuah" ? "Jumu'ah" : p === "sehri" ? "Sehri (Ramadan)" : p === "iftar" ? "Iftar (Ramadan)" : p}</span>
-                      <label className="text-xs text-ink-muted">Adhan<input type="time" name={`times.${p}.adhan`} defaultValue={t[p]?.adhan ?? ""} className="field mt-1" /></label>
-                      <label className="text-xs text-ink-muted">Jamaat<input type="time" name={`times.${p}.jamaat`} defaultValue={t[p]?.jamaat ?? ""} className="field mt-1" /></label>
+                      <label className="text-xs text-ink-muted">Adhan<input type="time" name={`times.${p}.adhan`} defaultValue={t[p]?.adhan?.slice(0, 5) ?? ""} className="field mt-1" /></label>
+                      <label className="text-xs text-ink-muted">Jamaat<input type="time" name={`times.${p}.jamaat`} defaultValue={t[p]?.jamaat?.slice(0, 5) ?? ""} className="field mt-1" /></label>
                     </div>
                   ))}
                 </div>
@@ -86,7 +86,7 @@ export function RecordForm({ module, fields, row, cancelHref, canPublish }: { mo
             break;
           default: {
             const type = f.type === "datetime" ? "datetime-local" : f.type === "date" ? "date" : f.type === "time" ? "time" : f.type === "email" ? "email" : f.type === "url" ? "url" : f.type === "phone" ? "tel" : "text";
-            const value = f.type === "datetime" ? isoToIstLocal(v) : typeof v === "string" ? v : "";
+            const value = f.type === "datetime" ? isoToIstLocal(v) : typeof v === "string" ? (f.type === "time" ? v.slice(0, 5) : v) : "";
             control = <input id={id} type={type} name={f.name} defaultValue={value} maxLength={f.max} required={f.required} className="field mt-1" aria-describedby={describedBy} aria-invalid={!!err(f.name)} />;
           }
         }

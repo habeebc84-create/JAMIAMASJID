@@ -1,9 +1,15 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { dbError, FIXTURE_REFUSAL, NOT_PERMITTED, requireAction, type ActionState } from "@/lib/admin/context";
+import { dbError, FIXTURE_REFUSAL, NOT_PERMITTED, requireAction, type ActionState, type AdminContext } from "@/lib/admin/context";
 import { GENERIC_MODULES, parseForm, publishFlag, uuidSchema } from "@/lib/admin/modules";
 import { can } from "@/lib/permissions";
+
+/** Stamp "last updated" on the public prayer pages after any timetable or one-day change. */
+async function touchPrayerTimes(ctx: AdminContext) {
+  const { error } = await ctx.db.from("mosque_settings").update({ prayer_times_updated_at: new Date().toISOString() }).eq("id", 1);
+  if (error) console.error("[admin] prayer_times_updated_at not stamped:", error.message);
+}
 
 function moduleOf(form: FormData) {
   const key = String(form.get("_module") ?? "");
@@ -70,8 +76,11 @@ export async function saveRecord(_prev: ActionState, form: FormData): Promise<Ac
 
   const q = id?.success ? ctx.db.from(mod.table).update(data).eq("id", id.data) : ctx.db.from(mod.table).insert(data);
   const { error } = await q;
+  if (error && mod.id === "prayer_overrides" && /duplicate key/i.test(error.message)) {
+    return { error: "A change for this prayer on this date already exists. Edit that one instead.", fieldErrors: { prayer: "Already has a change on this date" } };
+  }
   if (error) return dbError(error.message);
-  if (mod.id === "prayers") await ctx.db.from("mosque_settings").update({ prayer_times_updated_at: new Date().toISOString() }).eq("id", 1);
+  if (mod.module === "prayers") await touchPrayerTimes(ctx);
   revalidatePath("/", "layout");
   if (mod.id === "pages") revalidatePath("/sitemap.xml");
   redirect(`${mod.path}?saved=${mod.id}#${mod.id}`);
@@ -88,7 +97,11 @@ export async function deleteRecord(_prev: ActionState, form: FormData): Promise<
   let q = ctx.db.from(mod.table).delete().eq("id", id.data);
   if (mod.fixed?.category) q = q.eq("category", mod.fixed.category);
   const { error } = await q;
+  if (error && mod.id === "prayer_overrides" && /duplicate key/i.test(error.message)) {
+    return { error: "A change for this prayer on this date already exists. Edit that one instead.", fieldErrors: { prayer: "Already has a change on this date" } };
+  }
   if (error) return dbError(error.message);
+  if (mod.module === "prayers") await touchPrayerTimes(ctx);
   revalidatePath("/", "layout");
   if (mod.id === "pages") revalidatePath("/sitemap.xml");
   return { ok: "Deleted." };

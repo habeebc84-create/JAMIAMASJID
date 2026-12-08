@@ -289,3 +289,13 @@ test("notifications require their assigned permissions and remain private to the
   await db.root("delete from public.user_permissions where user_id = $1 and module = 'notifications'", [recipient]);
   expect(await db.as(u(recipient), "select id from public.notifications where id = $1", [id])).toEqual([]);
 });
+
+describe("prayer one-day changes (prayer_overrides)", () => {
+  test("Imam can publish a one-day change; the public sees only published ones; Editor cannot write", async () => {
+    await db.as(u(imam, { aal: "aal2" }), `insert into public.prayer_overrides(date, prayer, adhan, jamaat, status) values ('2026-12-11', 'jumuah', '12:30', '13:15', 'published')`);
+    await db.as(u(imam, { aal: "aal2" }), `insert into public.prayer_overrides(date, prayer, jamaat, status) values ('2026-12-12', 'asr', '16:30', 'draft')`);
+    const pub = await db.as<{ prayer: string }>({ role: "anon" }, `select prayer from public.prayer_overrides order by date`);
+    expect(pub.map((r) => r.prayer)).toEqual(["jumuah"]);
+    await expect(db.as(u(editor, { aal: "aal2" }), `insert into public.prayer_overrides(date, prayer, jamaat, status) values ('2026-12-13', 'isha', '20:00', 'draft')`)).rejects.toThrow(denied);
+  });
+});
