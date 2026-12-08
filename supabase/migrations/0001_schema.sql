@@ -1,1 +1,0 @@
--- Moved to db/migrations/0001_schema.sql (8 Dec 2026). This placeholder is not used.
