@@ -16,6 +16,21 @@ export function ThemeToggle({ labels }: { labels: { day: string; night: string; 
   }, []);
 
   function apply(next: Theme) {
+    const root = document.documentElement;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (!calm && typeof doc.startViewTransition === "function") {
+      doc.startViewTransition(() => commit(next)); // smooth cross-fade between Day and Night
+      return;
+    }
+    if (!calm) {
+      root.classList.add("theme-fade");
+      window.setTimeout(() => root.classList.remove("theme-fade"), 480);
+    }
+    commit(next);
+  }
+
+  function commit(next: Theme) {
     setTheme(next);
     document.documentElement.dataset.theme = next;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "night" ? "#0a2c24" : "#f7f4eb");

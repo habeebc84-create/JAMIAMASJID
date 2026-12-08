@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { blurFor } from "@/lib/data/blur";
 import { useEffect, useRef, useState } from "react";
 import type { GalleryCategory, MediaAsset } from "@/lib/data/types";
 import { IconImage } from "@/components/icons";
@@ -64,7 +65,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
                       aria-label={`${labels.open}: ${item.caption}`}
                       onClick={(e) => { triggerRef.current = e.currentTarget; show(photoIndex); }}
                     >
-                      <Image src={item.src} alt={item.alt} width={item.width ?? 800} height={item.height ?? 600} sizes="(min-width: 1280px) 292px, (min-width: 768px) 25vw, 50vw" className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:scale-[1.03]" />
+                      <Image src={item.src} alt={item.alt} width={item.width ?? 800} height={item.height ?? 600} quality={85} placeholder={blurFor(item.src) ? "blur" : "empty"} blurDataURL={blurFor(item.src)} sizes="(min-width: 1280px) 292px, (min-width: 768px) 25vw, 50vw" style={{ objectPosition: item.focus ?? "50% 50%" }} className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:scale-[1.03]" />
                     </button>
                   ) : (
                     <div className="photo-placeholder aspect-[4/3] overflow-hidden rounded-xl" role="img" aria-label={`${item.caption}: ${labels.comingSoon}`}>

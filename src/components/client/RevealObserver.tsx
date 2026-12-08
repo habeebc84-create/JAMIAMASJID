@@ -13,11 +13,15 @@ export function RevealObserver() {
     const selector = ".reveal, :is(.card, .gallery-tile):not(.reveal *)";
     const observer = "IntersectionObserver" in window && motion.matches
       ? new IntersectionObserver((entries) => {
-          for (const { isIntersecting, target } of entries) {
-            if (!isIntersecting) continue;
-            target.classList.add("is-visible");
-            observer?.unobserve(target);
-          }
+          // Items that arrive together (a row of cards) enter one after another.
+          const arriving = entries.filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
+          arriving.forEach(({ target }, i) => {
+            const el = target as HTMLElement;
+            if (!el.className.includes("reveal-delay-")) el.style.setProperty("--stagger", String(Math.min(i, 5)));
+            el.classList.add("is-visible");
+            observer?.unobserve(el);
+          });
         }, { rootMargin: "0px 0px 36px 0px" })
       : null;
 

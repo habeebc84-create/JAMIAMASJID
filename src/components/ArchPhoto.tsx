@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { MediaAsset } from "@/lib/data/types";
+import { blurFor } from "@/lib/data/blur";
 import { ARCH_PATH_100, IconImage } from "./icons";
 
 type Labels = { comingSoon: string; awaitingPermission: string; credit: string };
@@ -7,16 +8,20 @@ type Labels = { comingSoon: string; awaitingPermission: string; credit: string }
 /** Real photo when permission-cleared, otherwise a clearly-labelled placeholder. Never a stock or AI image. */
 export function PhotoFill({ asset, labels, sizes, priority = false, eager = false }: { asset: MediaAsset | undefined; labels: Labels; sizes: string; priority?: boolean; eager?: boolean }) {
   if (asset?.src) {
+    const blur = blurFor(asset.src);
     return (
       <Image
         src={asset.src}
         alt={asset.alt}
         fill
         sizes={sizes}
-        quality={90}
+        quality={85}
+        placeholder={blur ? "blur" : "empty"}
+        blurDataURL={blur}
         priority={priority}
         loading={priority ? undefined : eager ? "eager" : "lazy"}
         className="object-cover"
+        style={{ objectPosition: asset.focus ?? "50% 50%" }}
       />
     );
   }
@@ -40,14 +45,14 @@ export function Credit({ asset, className = "" }: { asset: MediaAsset | undefine
   );
 }
 
-export function ArchPhoto({ asset, labels, className = "", sizes, priority, eager }: { asset: MediaAsset | undefined; labels: Labels; className?: string; sizes: string; priority?: boolean; eager?: boolean }) {
+export function ArchPhoto({ asset, labels, className = "", sizes, priority, eager, kenBurns = false }: { asset: MediaAsset | undefined; labels: Labels; className?: string; sizes: string; priority?: boolean; eager?: boolean; kenBurns?: boolean }) {
   return (
     <figure className={`arch m-0 ${className}`}>
       <svg className="arch-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path d={ARCH_PATH_100} />
       </svg>
       <div className="arch-clip relative h-full w-full overflow-hidden">
-        <div className={`arch-reveal absolute inset-0${asset?.src ? " parallax" : ""}`}>
+        <div className={`${kenBurns && asset?.src ? "kenburns" : "arch-reveal"} absolute inset-0${asset?.src ? " parallax" : ""}`}>
           <PhotoFill asset={asset} labels={labels} sizes={sizes} priority={priority} eager={eager} />
         </div>
       </div>

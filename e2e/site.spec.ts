@@ -23,7 +23,7 @@ async function setTheme(page: Page, theme: "day" | "night") {
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   // reveal everything so full-page screenshots show all sections
-  await page.evaluate(() => document.querySelectorAll(".reveal, .arch-reveal").forEach((el) => el.classList.add("is-visible")));
+  await page.evaluate(() => document.querySelectorAll(".reveal, .arch-reveal, .kenburns").forEach((el) => el.classList.add("is-visible")));
   await page.waitForTimeout(400);
 }
 
@@ -161,7 +161,7 @@ test("page entrance, scroll reveal, and card hover stay separate", async ({ page
   await card.scrollIntoViewIfNeeded();
   await expect(card).toHaveClass(/is-visible/);
   await card.hover();
-  await expect(card).toHaveCSS("translate", "0px -3px");
+  await expect(card).toHaveCSS("translate", "0px -5px");
 });
 
 test("reduced motion: content visible without animation", async ({ browser }) => {
@@ -169,7 +169,7 @@ test("reduced motion: content visible without animation", async ({ browser }) =>
   const page = await ctx.newPage();
   await page.goto("/en");
   const hidden = await page.evaluate(() =>
-    [...document.querySelectorAll(".reveal, .arch-reveal")].filter((el) => getComputedStyle(el).opacity === "0").length,
+    [...document.querySelectorAll(".reveal, .arch-reveal, .kenburns")].filter((el) => getComputedStyle(el).opacity === "0").length,
   );
   expect(hidden).toBe(0);
   const animated = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length);
@@ -235,4 +235,74 @@ test("no endless automatic motion (WCAG 2.2.2)", async ({ page }) => {
     return t && (t.iterations === Infinity || Number(t.endTime) > 5000) && !((a.effect as KeyframeEffect | null)?.target?.classList?.contains("skeleton"));
   }).length);
   expect(endless).toBe(0);
+});
+
+test.describe("motion + images (8 Dec round)", () => {
+  test("hero: one Ken Burns settle, lattice shimmer, both finish", async ({ page }) => {
+    await page.goto("/en");
+    const kb = page.locator(".day-only .kenburns").first();
+    await expect(kb).toHaveCSS("animation-name", "arch-reveal, kenburns");
+    const shimmer = await page.evaluate(() => getComputedStyle(document.querySelector(".pattern-shimmer")!, "::after").animationName);
+    expect(shimmer).toBe("lattice-shimmer");
+    await page.waitForTimeout(5200);
+    await expect(kb).toHaveCSS("transform", /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  });
+
+  test("next prayer is highlighted in the timetable", async ({ page }) => {
+    await page.goto("/en");
+    const marked = page.locator('#prayers [data-prayer][data-next="true"]');
+    await expect(marked).toHaveCount(1);
+    await expect(page.locator("#prayers [data-prayer]")).toHaveCount(5);
+  });
+
+  test("hero photo: optimised AVIF/WebP, quality 85, blur placeholder, eager", async ({ page }) => {
+    await page.goto("/en");
+    const img = page.locator(".day-only .kenburns img").first();
+    await expect(img).toHaveAttribute("src", /\/_next\/image\?url=%2Fmedia%2Fexterior-day\.jpg.*q=85/);
+    await expect(img).toHaveAttribute("srcset", /w=1920/);
+    expect(await img.getAttribute("loading")).not.toBe("lazy");
+    const style = (await img.getAttribute("style")) ?? "";
+    expect(style).toMatch(/object-position:\s?38% 50%/);
+    const res = await page.request.get((await img.getAttribute("src"))!, { headers: { accept: "image/avif,image/webp,*/*" } });
+    expect(res.headers()["content-type"]).toMatch(/image\/(avif|webp)/);
+  });
+
+  test("theme switch cross-fades and still applies", async ({ page }) => {
+    await page.goto("/en");
+    await page.getByRole("button", { name: /night|day/i }).first().click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", /night|day/);
+    const t = await page.evaluate(() => document.documentElement.dataset.theme);
+    await page.getByRole("button", { name: /night|day/i }).first().click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", t!);
+  });
+
+  for (const vp of [{ w: 1440, h: 900 }, { w: 390, h: 844 }]) {
+    test(`LCP + CLS budget at ${vp.w}px`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.w, height: vp.h });
+      await page.addInitScript(() => {
+        const w = window as unknown as { __cls: number; __lcp: number };
+        w.__cls = 0; w.__lcp = 0;
+        new PerformanceObserver((l) => { for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) w.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+        new PerformanceObserver((l) => { const e = l.getEntries().at(-1); if (e) w.__lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
+      });
+      await page.goto("/en", { waitUntil: "networkidle" });
+      await page.mouse.wheel(0, 1400);
+      await page.waitForTimeout(1500);
+      const { cls, lcp } = await page.evaluate(() => { const w = window as unknown as { __cls: number; __lcp: number }; return { cls: w.__cls, lcp: w.__lcp }; });
+      console.log(`[perf ${vp.w}px] LCP ${Math.round(lcp)} ms, CLS ${cls.toFixed(4)}`);
+      expect(cls).toBeLessThanOrEqual(0.1);
+      expect(lcp).toBeLessThan(2500);
+    });
+  }
+
+  test("phone 390 screenshot after motion settles", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/en");
+    await page.waitForTimeout(5000);
+    await page.screenshot({ path: `${SHOTS}/motion-home-phone-390.png` });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/en");
+    await page.waitForTimeout(5000);
+    await page.screenshot({ path: `${SHOTS}/motion-home-desktop-1440.png` });
+  });
 });

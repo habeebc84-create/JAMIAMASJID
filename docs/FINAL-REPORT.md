@@ -1,3 +1,48 @@
+# Round 8 Dec 2026 (late): motion + photo quality
+
+Owner's words (22:25 IST): "add animation in website to look good and attractive, improve quality of images and push to github". CSS only (no new library, no 3D); the layout and design are unchanged.
+
+## Motion added
+- **Hero photo:** one slow Ken Burns settle (4.6 s, 9% → 0% zoom with a slight drift), then still. Day and Night heroes.
+- **Geometric lattice:** a gold light passes once across the 8-point-star pattern behind the hero (2.8 s, masked to the pattern lines).
+- **Reveals:** sections and cards fade up 22 px over 640 ms; items arriving together (e.g. the 5 tiles) are staggered 80 ms apart. Content stays visible without JS, with reduced motion and above the fold.
+- **Hover:** cards lift 5 px with a soft shadow; buttons lift 2 px.
+- **Next prayer:** the timetable cell for the next prayer gets a gold frame, gold name and one soft glow (re-checked every 30 s; Jumu'ah marks the Dhuhr cell on Fridays). The old `data-next` style was never applied before — it is now.
+- **Day/Night:** the theme switch cross-fades (View Transitions where supported, colour transitions otherwise).
+- **Limits:** every animation ends within 5 s (WCAG 2.2.2, tested); `prefers-reduced-motion` turns all of it off (tested).
+
+## Photos
+- Only the 4 real photos are used, unaltered: no AI, no retouching, no upscaling. The originals are ~850–940 px wide and no larger copies exist, so sharpening/upscaling would only magnify JPEG artefacts.
+- Served through next/image as **AVIF/WebP at quality 85** (was 90 on the same small originals; 85 is visually identical and lighter), correct `sizes`, hero `priority`, 31-day image cache.
+- **Blur placeholders:** 12-px previews generated from each photo (`src/lib/data/blur.ts`), shown while the photo loads.
+- **Hero crop:** `object-position 38% 50%` keeps both minarets and the arched front in frame.
+- Gallery lightbox still shows the original file (sharpest at full size).
+
+## Fix found while measuring
+- **CLS:** on loads where the page streams, the loading screen was 50 svh tall, so the footer showed on screen and then jumped when the content arrived (CLS 0.25–0.34 on about 40% of local loads). The loading screen now fills the viewport: worst CLS **0.0001** across 16 loads, all of which showed the loading screen.
+
+## Measured (local production build, headless Chromium)
+| | 1440 px | 390 px |
+|---|---|---|
+| LCP | ~0.7–0.8 s | ~0.6–0.7 s |
+| CLS | 0.0001 | 0.0000 |
+Real phones and Lighthouse on the live site were not run.
+
+## 11 steps (this round)
+| # | Step | Status |
+|---|---|---|
+| 1 | Ask | Done (owner's words above). |
+| 2 | Understand repo | Done: existing reveal/parallax/arch code reused. |
+| 3 | Research | Done: reel3_ui_motion_rules / motion foundations (short, purposeful, reduced-motion off-switch, ≤5 s). |
+| 4 | Plan | Done: CSS-only, no new dependency. |
+| 5 | Design | Done: gold/emerald palette kept. |
+| 6 | Build | Done. |
+| 7 | Effects | Done (list above). |
+| 8 | Check | Done: typecheck, lint, build, vitest, Playwright incl. 7 new motion/image/perf tests, axe. |
+| 9 | Security | Done: no new scripts, origins or inputs; CSP unchanged. |
+| 10 | Host | Done: pushed to main → Vercel. |
+| 11 | Report | Done. |
+
 # Round 8 Dec 2026: admin moved off Supabase (plain PostgreSQL on free Neon)
 
 The owner asked for a working admin **without Supabase** (his Supabase login was rejected and the free-project limit was an issue). The admin now runs on any PostgreSQL database — free **Neon** attached through the Vercel Marketplace sets `DATABASE_URL` — with its own sign-in. The public design is unchanged; nothing on the public pages changed.

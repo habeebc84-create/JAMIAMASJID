@@ -45,7 +45,8 @@ const nextConfig: NextConfig = {
   env: { JM_BUNDLED_MEDIA: bundledMedia.join(",") },
   images: {
     formats: ["image/avif", "image/webp"],
-    qualities: [75, 90],
+    qualities: [75, 85, 90],
+    minimumCacheTTL: 2678400, // 31 days: the photos rarely change
   },
   // the SQL migrations are read from disk on the first database request
   outputFileTracingIncludes: { "/**": ["./db/**/*.sql"] },

@@ -36,7 +36,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     <>
       <JsonLd />
       {/* ---------------- HERO ---------------- */}
-      <section aria-labelledby="hero-title" className="pattern pattern-fade-right relative overflow-hidden">
+      <section aria-labelledby="hero-title" className="pattern pattern-fade-right pattern-shimmer relative overflow-hidden">
         <Branch className="day-only pointer-events-none absolute -start-2 top-0 w-40 opacity-90 max-lg:w-24 rtl:-scale-x-100" />
         <Lantern className="night-only pointer-events-none absolute start-[3%] top-0 hidden h-60 w-16 lg:block" />
         <div className="container-x grid items-end gap-8 pb-10 pt-8 lg:grid-cols-[1fr_1.15fr] lg:gap-12 lg:pt-10 night:lg:grid-cols-[1.15fr_1.5fr_0.45fr] night:lg:gap-8">
@@ -60,11 +60,11 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           {/* Account for the cover crop and parallax zoom in the requested image widths. */}
           <div className="order-1 lg:order-2">
             <div className="day-only">
-              <ArchPhoto asset={slot(data, "hero")} labels={photoLabels} sizes="(min-width: 1280px) 913px, (min-width: 1024px) 74vw, min(133vw, 854px)" priority className="mx-auto aspect-[1.25] w-full max-w-[640px] max-lg:aspect-[1.35]" />
+              <ArchPhoto asset={slot(data, "hero")} labels={photoLabels} sizes="(min-width: 1280px) 913px, (min-width: 1024px) 74vw, min(133vw, 854px)" priority kenBurns className="mx-auto aspect-[1.25] w-full max-w-[640px] max-lg:aspect-[1.35]" />
               <Credit asset={slot(data, "hero")} className="mt-2" />
             </div>
             <div className="night-only">
-              <ArchPhoto asset={slot(data, "hero-night")} labels={photoLabels} sizes="(min-width: 1280px) 640px, (min-width: 1024px) 54vw, min(108vw, 821px)" eager className="mx-auto aspect-[1.6] w-full max-w-[760px]" />
+              <ArchPhoto asset={slot(data, "hero-night")} labels={photoLabels} sizes="(min-width: 1280px) 640px, (min-width: 1024px) 54vw, min(108vw, 821px)" eager kenBurns className="mx-auto aspect-[1.6] w-full max-w-[760px]" />
               <Credit asset={slot(data, "hero-night")} className="mt-2" />
             </div>
           </div>

@@ -4,6 +4,7 @@ import { localeMeta, type Locale } from "@/lib/i18n/config";
 import { SITE } from "@/lib/site";
 import { DAILY_PRAYERS, istDateString, timesWithEstimates, to12h, type PrayerOverride, type PrayerSchedule, type PrayerTime } from "@/lib/prayer";
 import { NextPrayer } from "./client/NextPrayer";
+import { PrayerHighlight } from "./client/PrayerHighlight";
 import { IconDome, IconInfo } from "./icons";
 
 const AR: Record<string, string> = { fajr: "الفجر", dhuhr: "الظهر", asr: "العصر", maghrib: "المغرب", isha: "العشاء", jumuah: "الجمعة" };
@@ -53,7 +54,7 @@ export function PrayerBand({
           <div className="py-4">
             <ul className="grid grid-cols-5 max-md:grid-cols-1">
               {DAILY_PRAYERS.map((p) => (
-                <li key={p} className="prayer-cell px-3 py-2 text-center max-md:flex max-md:items-center max-md:justify-between max-md:border-b max-md:px-1 max-md:text-start md:border-s md:first:border-s-0">
+                <li key={p} data-prayer={p} className="prayer-cell px-3 py-2 text-center max-md:flex max-md:items-center max-md:justify-between max-md:border-b max-md:px-1 max-md:text-start md:border-s md:first:border-s-0">
                   <div>
                     <h3 className="m-0 font-display text-[1.45rem] font-semibold text-band-ink">{d.prayer[p]}</h3>
                     <p className="ar m-0 text-[0.95rem] leading-tight text-band-muted max-md:hidden" lang="ar">{AR[p]}</p>
@@ -83,6 +84,7 @@ export function PrayerBand({
           </div>
         </div>
       </div>
+      <PrayerHighlight scope="prayers" where={SITE.geo} schedules={schedules} overrides={overrides} />
       <div className="container-x py-3 text-sm text-ink">
         <NextPrayer
           where={SITE.geo}

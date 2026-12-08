@@ -26,6 +26,7 @@ export const MEDIA_REGISTER: MediaAsset[] = [
     creditSource: "Google Maps, June 2025",
     permission: "granted",
     slot: "hero",
+    focus: "38% 50%",
   },
   {
     id: "entrance-lit",

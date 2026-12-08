@@ -2,7 +2,7 @@ import { MosqueMark } from "@/components/icons";
 
 export default function Loading() {
   return (
-    <div role="status" className="mx-auto flex min-h-[50svh] flex-col items-center justify-center gap-4 px-4 py-12 text-center text-heading">
+    <div role="status" className="mx-auto flex min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-4 px-4 py-12 text-center text-heading">
       <div className="page-loading-mark relative grid size-24 place-items-center rounded-full bg-surface">
         <MosqueMark size={48} />
       </div>

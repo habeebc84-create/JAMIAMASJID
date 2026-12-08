@@ -72,6 +72,8 @@ export type MediaAsset = {
   permission: PermissionStatus;
   /** slot used by the layout (hero, about-entrance, about-doorway, hero-night, gallery) */
   slot: string | null;
+  /** CSS object-position for cover crops (keeps the minarets / doorway in frame) */
+  focus?: string;
 };
 
 export type DonationPurpose = { id: string; title: Localised; description: Localised };
