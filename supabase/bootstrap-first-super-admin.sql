@@ -1,1 +1,0 @@
--- Removed (8 Dec 2026): the first Super Admin is now created at /admin/setup (docs/SETUP.md).
