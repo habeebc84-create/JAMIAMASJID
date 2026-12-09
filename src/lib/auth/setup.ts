@@ -27,7 +27,7 @@ export async function hasAnyAccount(): Promise<boolean> {
   await ensureMigrated();
   const runner = getRunner();
   if (!runner) throw new Error("Database is not configured");
-  return runner.transaction(async (tx) => (await tx.query(`select exists (select 1 from auth.users) as x`))[0]?.x === true);
+  return runner.transaction(async (tx) => (await tx.query(`select exists (select 1 from jamia_auth.users) as x`))[0]?.x === true);
 }
 
 export async function runFirstSetup(input: { token: string; fullName: string; password: string; confirm: string },
@@ -46,17 +46,17 @@ export async function runFirstSetup(input: { token: string; fullName: string; pa
   const hash = await hashPassword(input.password);
   return runner.transaction(async (tx): Promise<SetupResult> => {
     await tx.query(`select pg_advisory_xact_lock(7314002027)`);
-    const exists = (await tx.query(`select exists (select 1 from auth.users) as x`))[0]?.x === true;
+    const exists = (await tx.query(`select exists (select 1 from jamia_auth.users) as x`))[0]?.x === true;
     if (exists) return { ok: false, reason: "already-done" };
     const meta = { jm_provisioned: "true", username: SETUP_USERNAME, full_name: fullName, created_by: "" };
     const id = String((await tx.query(
-      `insert into auth.users (email, raw_app_meta_data, encrypted_password) values ($1, $2::jsonb, $3) returning id::text as id`,
+      `insert into jamia_auth.users (email, raw_app_meta_data, encrypted_password) values ($1, $2::jsonb, $3) returning id::text as id`,
       [internalEmail(SETUP_USERNAME), JSON.stringify(meta), hash]))[0].id);
     // the trigger made the profile; they chose this password themselves.
     // Two-step verification can be switched on afterwards (Users & Roles).
-    await tx.query(`update public.profiles set must_change_password = false where id = $1::uuid`, [id]);
-    await tx.query(`insert into public.user_roles (user_id, role_key) values ($1::uuid, 'super_admin')`, [id]);
-    await tx.query(`insert into public.audit_logs (actor, action, table_name, record_id, changes)
+    await tx.query(`update jamia.profiles set must_change_password = false where id = $1::uuid`, [id]);
+    await tx.query(`insert into jamia.user_roles (user_id, role_key) values ($1::uuid, 'super_admin')`, [id]);
+    await tx.query(`insert into jamia.audit_logs (actor, action, table_name, record_id, changes)
       values ($1::uuid, 'USER_CREATED', 'profiles', $1, jsonb_build_object('username', $2::text, 'designation', 'super_admin', 'via', 'first-run setup'))`, [id, SETUP_USERNAME]);
     return { ok: true, userId: id };
   });

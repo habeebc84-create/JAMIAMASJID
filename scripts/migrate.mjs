@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Applies db/migrations/*.sql and db/seed.sql to DATABASE_URL (or POSTGRES_URL).
+// Applies db/migrations/*.sql and db/seed.sql to DATABASE_URL (or POSTGRES_URL,
+// HABEEB_DB_DATABASE_URL, HABEEB_DB_POSTGRES_URL — same order as src/lib/db/runner.ts).
+// Everything goes into the jamia* schemas; nothing is created in "public".
 // Same rules as src/lib/db/migrate.ts, which also runs automatically on the first
 // database request: each migration once, in name order; the seed again whenever
 // it changes; one transaction under an advisory lock. Safe to run repeatedly.
@@ -9,7 +11,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 
-const raw = (process.env.DATABASE_URL || process.env.POSTGRES_URL || "").trim();
+const VARS = ["DATABASE_URL", "POSTGRES_URL", "HABEEB_DB_DATABASE_URL", "HABEEB_DB_POSTGRES_URL"];
+const raw = (VARS.map((v) => process.env[v] ?? "").find((v) => v.trim()) ?? "").trim();
 if (!raw) {
   console.error("DATABASE_URL is not set.");
   process.exit(1);
@@ -27,19 +30,20 @@ const sha = (s) => createHash("sha256").update(s).digest("hex");
 const sql = postgres(url.toString(), { prepare: false, max: 1, onnotice: () => {} });
 try {
   const applied = await sql.begin(async (t) => {
+    await t.unsafe("set local search_path to jamia, jamia_auth, jamia_storage");
     await t.unsafe("select pg_advisory_xact_lock(7314002026)");
-    await t.unsafe(`create schema if not exists app_meta;
-      create table if not exists app_meta.schema_migrations (
+    await t.unsafe(`create schema if not exists jamia_meta;
+      create table if not exists jamia_meta.schema_migrations (
         name text primary key, checksum text not null, applied_at timestamptz not null default now());
-      revoke all on schema app_meta from public;`).simple();
-    const done = new Map((await t.unsafe("select name, checksum from app_meta.schema_migrations")).map((r) => [r.name, r.checksum]));
+      revoke all on schema jamia_meta from public;`).simple();
+    const done = new Map((await t.unsafe("select name, checksum from jamia_meta.schema_migrations")).map((r) => [r.name, r.checksum]));
     const out = [];
     for (const f of files) {
       const sum = sha(f.sql);
       const prev = done.get(f.name);
       if (prev && !(f.name === "seed.sql" && prev !== sum)) continue;
       await t.unsafe(f.sql).simple();
-      await t.unsafe(`insert into app_meta.schema_migrations(name, checksum) values ($1, $2)
+      await t.unsafe(`insert into jamia_meta.schema_migrations(name, checksum) values ($1, $2)
         on conflict (name) do update set checksum = excluded.checksum, applied_at = now()`, [f.name, sum]);
       out.push(f.name);
     }

@@ -88,7 +88,7 @@ test("sign in, dashboard, wrong password refused, sign out", async ({ page, cont
 
 test("two-step verification: enrol, then required at every sign-in", async ({ page }) => {
   const sql = postgres(DB, { max: 1, prepare: false, onnotice: () => {} });
-  await sql`update public.profiles set mfa_required = true where username = 'jmsuperadmin'`;
+  await sql`update jamia.profiles set mfa_required = true where username = 'jmsuperadmin'`;
   await sql.end();
 
   await page.goto("/admin/login");

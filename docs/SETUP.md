@@ -8,18 +8,21 @@ These steps involve the owner's accounts and one secret, so the owner (or Muse a
 1. Vercel → project **jamiamasjid** → **Storage** → **Create Database** → **Neon** (Free plan; region closest to India, e.g. Singapore `aws-ap-southeast-1`).
 2. Connect it to the **Production** environment (Preview/Development optional).
 3. Vercel then sets `DATABASE_URL` (and `POSTGRES_URL` etc.) on the project automatically. The app reads `DATABASE_URL`, or `POSTGRES_URL` if that is all there is.
+4. **Sharing an existing database (current setup):** the project is connected to Habeeb's existing Neon database `habeeb-db`, which the Habeeb Restaurant app also uses. Because that connection was added with the prefix `HABEEB_DB`, Vercel created `HABEEB_DB_DATABASE_URL`, `HABEEB_DB_POSTGRES_URL` … instead of `DATABASE_URL`. The app accepts, in this order: `DATABASE_URL`, `POSTGRES_URL`, `HABEEB_DB_DATABASE_URL`, `HABEEB_DB_POSTGRES_URL` (pooled URLs; see `src/lib/db/runner.ts`).
+   - Every Jamia object lives in its own schemas — `jamia` (site data), `jamia_auth` (accounts, sessions), `jamia_storage` (uploaded files), `jamia_meta` (migration log) — and its own roles `jamia_anon`, `jamia_authenticated`, `jamia_service_role`. The migrations never create, alter or grant anything in `public`, where the restaurant's tables (`orders`, `sales`, `sessions`, `settings`, `stock`, `submissions`) live. `tests/db/shared-database.test.ts` proves this.
+   - Both apps share Neon's free 0.5 GB of storage.
 
 Any other PostgreSQL 15+ database works the same way: set `DATABASE_URL` yourself.
 
 ## 2. Schema: created automatically
 - On the first admin request after a deploy, the app applies `db/migrations/*.sql` in order, then `db/seed.sql`. It does this in one transaction under an advisory lock, so parallel cold starts are safe.
-- Each migration runs once, recorded in `app_meta.schema_migrations`. The seed (role templates and empty settings, **no** people, times or money) is re-run only when it changes.
+- Each migration runs once, recorded in `jamia_meta.schema_migrations`. The seed (role templates and empty settings, **no** people, times or money) is re-run only when it changes.
 - To run the same thing by hand from your own computer:
   ```bash
   DATABASE_URL='postgres://…' npm run db:migrate
   ```
   It is safe to repeat; it prints "Database is already up to date."
-- `0000_platform.sql` creates the roles (`anon`, `authenticated`, `service_role`, no login, no BYPASSRLS) and the `auth` / `storage` schemas that the security rules use. The database owner (Neon's default role) needs the CREATEROLE privilege, which Neon's default role has.
+- `0000_platform.sql` creates the roles (`jamia_anon`, `jamia_authenticated`, `jamia_service_role`, no login, no BYPASSRLS) and the `jamia`, `jamia_auth` and `jamia_storage` schemas that the security rules use. The database owner (Neon's default role) needs the CREATEROLE privilege, which Neon's default role has.
 
 ## 3. Environment variables (Vercel → Settings → Environment Variables, Production)
 | Name | Where it comes from | Secret? |

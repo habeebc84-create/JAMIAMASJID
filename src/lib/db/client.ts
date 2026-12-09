@@ -9,7 +9,7 @@ import { getRunner, type Row, type Tx } from "./runner";
  * executed as plain SQL against PostgreSQL.
  *
  * Every statement runs in its own transaction with
- *   set_config('request.jwt.claims', <claims>), set_config('role', 'anon' | 'authenticated')
+ *   set_config('request.jwt.claims', <claims>), set_config('role', 'jamia_anon' | 'jamia_authenticated')
  * so Row Level Security, triggers and security-definer functions decide what
  * the caller may see or change — the app's own checks are a second layer.
  * The "owner" client (no role switch) is for trusted server code only: sign-in,
@@ -39,13 +39,13 @@ async function loadMeta(): Promise<Meta> {
     const cols = await tx.query(`
       select n.nspname || '.' || c.relname as t, a.attname as col, format_type(a.atttypid, a.atttypmod) as type
       from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname in ('public', 'storage') and c.relkind in ('r', 'v', 'm', 'p') and a.attnum > 0 and not a.attisdropped`);
+      where n.nspname in ('jamia', 'jamia_storage') and c.relkind in ('r', 'v', 'm', 'p') and a.attnum > 0 and not a.attisdropped`);
     const fns = await tx.query(`
       select p.proname as name, p.proretset as retset, t.typname as rettype, p.pronargs as nargs, p.pronargdefaults as ndefaults,
              coalesce(array_to_json(p.proargnames), '[]'::json) as argnames,
              coalesce((select json_agg(format_type(x, null) order by o) from unnest(p.proargtypes::oid[]) with ordinality as u(x, o)), '[]'::json) as argtypes
       from pg_proc p join pg_type t on t.oid = p.prorettype
-      where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'`);
+      where p.pronamespace = 'jamia'::regnamespace and p.prokind = 'f'`);
     const columns: Meta["columns"] = new Map();
     for (const r of cols) {
       const t = String(r.t);
@@ -116,7 +116,7 @@ function toError(e: unknown): DbError {
 async function begin(tx: Tx, auth: DbAuth) {
   if (auth.kind === "owner") return;
   const claims = auth.kind === "user" ? auth.claims : { role: "anon" };
-  const role = auth.kind === "user" ? "authenticated" : "anon";
+  const role = auth.kind === "user" ? "jamia_authenticated" : "jamia_anon"; // database roles from 0000_platform.sql
   await tx.query(`select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)`, [JSON.stringify(claims), role]);
 }
 
@@ -148,7 +148,7 @@ class Query implements PromiseLike<DbResult> {
   private payload: Row[] = [];
   private patch: Row = {};
 
-  constructor(private auth: DbAuth, private table: string, private schema = "public") {}
+  constructor(private auth: DbAuth, private table: string, private schema = "jamia") {}
 
   select(columns = "*", opts: { count?: "exact"; head?: boolean } = {}) {
     if (this.op === "select") {
@@ -325,7 +325,7 @@ async function rpc(auth: DbAuth, name: string, args: Row = {}): Promise<DbResult
       f.argNames.slice(0, f.required).every((k) => given.includes(k)));
     if (!fn) throw new UserError(`function ${name} not found`);
     const p = new Params();
-    const call = `public.${q(name)}(${given.map((k) => `${q(k)} => ${p.value(args[k], fn.argTypes[fn.argNames.indexOf(k)])}`).join(", ")})`;
+    const call = `jamia.${q(name)}(${given.map((k) => `${q(k)} => ${p.value(args[k], fn.argTypes[fn.argNames.indexOf(k)])}`).join(", ")})`;
     const text = fn.retVoid
       ? `select null::jsonb as data from (select ${call}) v`
       : fn.retSet
@@ -350,7 +350,7 @@ function storageBucket(auth: DbAuth, bucket: string) {
     async upload(path: string, bytes: Uint8Array | ArrayBuffer | Buffer, opts: { contentType?: string; upsert?: boolean } = {}) {
       try {
         const buf = Buffer.from(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes);
-        await runAs(auth, `insert into storage.objects (bucket_id, name, mime_type, data) values ($1, $2, $3, decode($4, 'base64'))`,
+        await runAs(auth, `insert into jamia_storage.objects (bucket_id, name, mime_type, data) values ($1, $2, $3, decode($4, 'base64'))`,
           [bucket, path, opts.contentType ?? "application/octet-stream", buf.toString("base64")]);
         return { data: { path }, error: null };
       } catch (e) {
@@ -359,7 +359,7 @@ function storageBucket(auth: DbAuth, bucket: string) {
     },
     async remove(paths: string[]) {
       try {
-        await runAs(auth, `delete from storage.objects where bucket_id = $1 and name = any(array(select jsonb_array_elements_text($2::jsonb)))`, [bucket, JSON.stringify(paths)]);
+        await runAs(auth, `delete from jamia_storage.objects where bucket_id = $1 and name = any(array(select jsonb_array_elements_text($2::jsonb)))`, [bucket, JSON.stringify(paths)]);
         return { data: paths.map((name) => ({ name })), error: null };
       } catch (e) {
         return { data: null, error: toError(e) };
@@ -370,7 +370,7 @@ function storageBucket(auth: DbAuth, bucket: string) {
       void rest;
       try {
         const rows = await runAs<{ name: string }>(auth,
-          `select name from storage.objects where bucket_id = $1 and name = any(array(select jsonb_array_elements_text($2::jsonb)))`,
+          `select name from jamia_storage.objects where bucket_id = $1 and name = any(array(select jsonb_array_elements_text($2::jsonb)))`,
           [bucket, JSON.stringify(paths)]);
         const ok = new Set(rows.map((r) => r.name));
         return { data: paths.map((path) => ({ path, signedUrl: ok.has(path) ? fileUrl(bucket, path) : null, error: ok.has(path) ? null : "not found" })), error: null };

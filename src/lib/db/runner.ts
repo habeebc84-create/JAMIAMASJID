@@ -13,10 +13,30 @@ export type Tx = {
 };
 export type Runner = { transaction: <T>(fn: (tx: Tx) => Promise<T>) => Promise<T> };
 
-export function databaseUrl(): string | null {
-  const raw = (process.env.DATABASE_URL || process.env.POSTGRES_URL || "").trim();
-  return raw || null;
+/**
+ * Connection-string variables, in order of preference. Neon's Vercel integration
+ * names them after the connection: a plain "DATABASE_URL" for an unprefixed
+ * connection, or "<PREFIX>_DATABASE_URL" when the database was connected under a
+ * prefix (this project shares the "habeeb-db" database, so Vercel created
+ * HABEEB_DB_DATABASE_URL). The pooled URL comes first in each pair.
+ */
+export const DATABASE_URL_VARS = [
+  "DATABASE_URL",
+  "POSTGRES_URL",
+  "HABEEB_DB_DATABASE_URL",
+  "HABEEB_DB_POSTGRES_URL",
+] as const;
+
+export function databaseUrl(env: Record<string, string | undefined> = process.env): string | null {
+  for (const name of DATABASE_URL_VARS) {
+    const raw = (env[name] ?? "").trim();
+    if (raw) return raw;
+  }
+  return null;
 }
+
+/** Every Jamia object lives in these schemas; nothing is created in "public". */
+export const SEARCH_PATH = "jamia, jamia_auth, jamia_storage";
 
 let testRunner: Runner | null = null;
 let pgRunner: Runner | null = null;
@@ -54,8 +74,12 @@ export function getRunner(): Runner | null {
     });
     pgRunner = {
       transaction: <T,>(fn: (tx: Tx) => Promise<T>) =>
-        sql.begin(async (t) =>
-          fn({
+        sql.begin(async (t) => {
+          // Per transaction (works through Neon's PgBouncer pooler, which rejects
+          // search_path as a startup parameter): unqualified names resolve to the
+          // jamia schemas, never to another app's tables in "public".
+          await t.unsafe(`set local search_path to ${SEARCH_PATH}`);
+          return fn({
             // Every parameter is sent as TEXT (oid 25) and cast in SQL ($1::jsonb, $2::uuid…).
             // Without this postgres.js infers "$1::jsonb" as a json parameter and JSON-encodes
             // the already-serialised string a second time.
@@ -65,8 +89,8 @@ export function getRunner(): Runner | null {
             exec: async (text) => {
               await t.unsafe(text).simple();
             },
-          }),
-        ) as Promise<T>,
+          });
+        }) as Promise<T>,
     };
   }
   return pgRunner;

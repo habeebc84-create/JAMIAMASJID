@@ -11,10 +11,12 @@ export const dynamic = "force-dynamic";
 export default async function SetupPage() {
   if (!isDbConfigured()) return <NotConfigured />;
   let done: boolean | null = null;
+  let failCode = "";
   try {
     done = await hasAnyAccount();
   } catch (err) {
-    console.error("[setup] database check failed:", (err as { code?: string }).code ?? (err as Error).message);
+    failCode = String((err as { code?: string }).code ?? "");
+    console.error("[setup] database check failed:", failCode || (err as Error).message);
   }
   return (
     <main className="grid min-h-screen place-items-center px-4 py-12">
@@ -22,14 +24,24 @@ export default async function SetupPage() {
         <p className="eyebrow m-0">Jamia Masjid · Devapatla</p>
         <h1 className="m-0 mt-2 font-display text-4xl text-heading">First-time setup</h1>
         {done === null ? (
-          <p role="alert" className="font-semibold text-red-700 night:text-red-300">The database could not be reached. Check DATABASE_URL and try again.</p>
+          <p role="alert" className="font-semibold text-red-700 night:text-red-300">
+            The database could not be reached or its tables could not be prepared{failCode ? ` (error code ${failCode})` : ""}.
+            Check the database connection in Vercel (Storage) and the function logs, then try again.
+          </p>
         ) : done ? (
           <>
             <p className="text-ink-muted">Setup is complete — this page is switched off. New accounts are created by the Super Admin under Users &amp; Roles.</p>
             <Link href="/admin/login" className="btn btn-primary mt-2">Go to sign in</Link>
           </>
         ) : !setupTokenConfigured() ? (
-          <p role="alert" className="text-ink-muted">Setup is switched off until <code>ADMIN_SETUP_TOKEN</code> (at least 24 characters) is added to the server environment and the site is redeployed.</p>
+          <>
+            <p role="alert" className="font-semibold text-heading">Setup token not set — add ADMIN_SETUP_TOKEN in Vercel and redeploy.</p>
+            <p className="text-sm text-ink-muted">
+              The database is connected. In Vercel open this project → Settings → Environment Variables, add <code>ADMIN_SETUP_TOKEN</code>{" "}
+              for Production with a secret phrase of at least 24 characters that you choose yourself (keep it private), redeploy,
+              then come back to this page and type the same phrase here.
+            </p>
+          </>
         ) : (
           <>
             <p className="text-sm text-ink-muted">Create the first Super Admin. You choose the password here — it is never sent anywhere else. Afterwards, switch on two-step verification for your account under Users &amp; Roles.</p>

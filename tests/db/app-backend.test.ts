@@ -59,9 +59,9 @@ describe("first-run setup (/admin/setup)", () => {
     expect(await runFirstSetup(input, TOKEN)).toEqual({ ok: false, reason: "already-done" });
     expect(await hasAnyAccount()).toBe(true);
     const rows = await db.root<{ username: string; must_change_password: boolean; role_key: string }>(
-      `select p.username, p.must_change_password, r.role_key from public.profiles p join public.user_roles r on r.user_id = p.id`);
+      `select p.username, p.must_change_password, r.role_key from jamia.profiles p join jamia.user_roles r on r.user_id = p.id`);
     expect(rows).toEqual([{ username: SETUP_USERNAME, must_change_password: false, role_key: "super_admin" }]);
-    const hash = await db.root<{ h: string }>(`select encrypted_password as h from auth.users`);
+    const hash = await db.root<{ h: string }>(`select encrypted_password as h from jamia_auth.users`);
     expect(hash[0].h).toMatch(/^scrypt\$/);
     expect(hash[0].h).not.toContain(GOOD_PW);
   });
@@ -113,7 +113,7 @@ describe("server sessions", () => {
     const s = await createSession(id, "aal1");
     const token = jar.get(SESSION_COOKIE)!;
     expect(token).toMatch(/^[A-Za-z0-9_-]{40,}$/);
-    const stored = await db.root<{ token_hash: string }>(`select token_hash from auth.sessions where id = $1`, [s.id]);
+    const stored = await db.root<{ token_hash: string }>(`select token_hash from jamia_auth.sessions where id = $1`, [s.id]);
     expect(stored[0].token_hash).not.toBe(token);
 
     const read = await readSession();
@@ -123,14 +123,14 @@ describe("server sessions", () => {
 
     await destroySession();
     expect(jar.has(SESSION_COOKIE)).toBe(false);
-    expect(await db.root(`select 1 from auth.sessions where id = $1`, [s.id])).toHaveLength(0);
+    expect(await db.root(`select 1 from jamia_auth.sessions where id = $1`, [s.id])).toHaveLength(0);
   });
 
   test("revoking sessions ends them immediately", async () => {
     const id = (await findLogin(SETUP_USERNAME))!.id;
     await createSession(id, "aal1");
     expect(await readSession()).not.toBeNull();
-    await db.root(`select public.kill_sessions($1::uuid)`, [id]);
+    await db.root(`select jamia.kill_sessions($1::uuid)`, [id]);
     expect(await readSession()).toBeNull();
   });
 
@@ -150,7 +150,7 @@ describe("query builder + RLS", () => {
 
   test("account creation through the app makes a profile that must change its password", async () => {
     const id = await createAccount({ username: "treasurer.q", fullName: "Treasurer Q", password: "Temp-Password-1", createdBy: sa });
-    const rows = await db.root<{ must_change_password: boolean; created_by: string }>(`select must_change_password, created_by from public.profiles where id = $1`, [id]);
+    const rows = await db.root<{ must_change_password: boolean; created_by: string }>(`select must_change_password, created_by from jamia.profiles where id = $1`, [id]);
     expect(rows[0]).toEqual({ must_change_password: true, created_by: sa });
   });
 

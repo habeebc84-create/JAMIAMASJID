@@ -27,11 +27,11 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export async function applyMigrations(tx: Tx, files: SqlFile[]): Promise<string[]> {
   await tx.query(`select pg_advisory_xact_lock(${LOCK})`);
-  await tx.exec(`create schema if not exists app_meta;
-    create table if not exists app_meta.schema_migrations (
+  await tx.exec(`create schema if not exists jamia_meta;
+    create table if not exists jamia_meta.schema_migrations (
       name text primary key, checksum text not null, applied_at timestamptz not null default now());
-    revoke all on schema app_meta from public;`);
-  const done = new Map((await tx.query(`select name, checksum from app_meta.schema_migrations`)).map((r) => [String(r.name), String(r.checksum)]));
+    revoke all on schema jamia_meta from public;`);
+  const done = new Map((await tx.query(`select name, checksum from jamia_meta.schema_migrations`)).map((r) => [String(r.name), String(r.checksum)]));
   const applied: string[] = [];
   for (const f of files) {
     const sum = sha(f.sql);
@@ -40,7 +40,7 @@ export async function applyMigrations(tx: Tx, files: SqlFile[]): Promise<string[
     if (prev && !rerun) continue;
     await tx.exec(f.sql);
     await tx.query(
-      `insert into app_meta.schema_migrations(name, checksum) values ($1, $2)
+      `insert into jamia_meta.schema_migrations(name, checksum) values ($1, $2)
        on conflict (name) do update set checksum = excluded.checksum, applied_at = now()`,
       [f.name, sum],
     );

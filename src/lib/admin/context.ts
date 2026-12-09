@@ -53,7 +53,7 @@ export async function getAdmin(): Promise<AdminLookup> {
   if (!isDbConfigured()) return "not-configured";
   let session;
   try {
-    session = await readSession(); // HttpOnly cookie → hashed token in auth.sessions
+    session = await readSession(); // HttpOnly cookie → hashed token in jamia_auth.sessions
   } catch (err) {
     console.error("[admin] session lookup failed:", (err as { code?: string }).code ?? (err as Error).message);
     return "signed-out";

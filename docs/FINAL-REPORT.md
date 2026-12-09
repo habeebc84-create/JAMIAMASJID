@@ -1,3 +1,13 @@
+# Round 9 Dec 2026: sharing the habeeb-db Neon database
+
+Owner's choice (20:49 IST): share the existing Neon database `habeeb-db` (also used by the Habeeb Restaurant app) instead of creating a second one.
+
+- **Connection variables.** Vercel connected the database under the prefix `HABEEB_DB`, so there is no plain `DATABASE_URL`. `src/lib/db/runner.ts` now reads, in order, `DATABASE_URL`, `POSTGRES_URL`, `HABEEB_DB_DATABASE_URL`, `HABEEB_DB_POSTGRES_URL` (pooled URLs); `scripts/migrate.mjs` uses the same list.
+- **Isolation.** Every Jamia object moved out of `public`/`auth`/`storage`/`app_meta` into `jamia`, `jamia_auth`, `jamia_storage`, `jamia_meta`; the database roles are now `jamia_anon`, `jamia_authenticated`, `jamia_service_role`. Migrations no longer grant or set default privileges in `public`. Each transaction sets `search_path` to the jamia schemas (per transaction, which works through Neon's pooler).
+- **Proof.** `tests/db/shared-database.test.ts`: a database that already holds restaurant-style tables in `public` (orders, sessions, settings, stock, menu_items, with rows) is migrated by a **non-superuser owner with CREATEROLE** (Neon's default role privileges); `public` tables, columns, rows, functions, triggers, policies, RLS flags and default privileges are byte-for-byte unchanged; no Jamia role can read them; re-running is a no-op. A browser run against a PostgreSQL wire server (PGlite socket) holding restaurant tables, connected only through `HABEEB_DB_DATABASE_URL`, passed setup, sign-in, TOTP and sign-out; the restaurant rows were untouched afterwards.
+- **Setup page.** With the database connected but no `ADMIN_SETUP_TOKEN`, `/admin/setup` now says "Setup token not set — add ADMIN_SETUP_TOKEN in Vercel and redeploy." A failing database check shows the Postgres error code (never a value).
+- **Not tested on Neon itself** (no access from this machine): role creation by `neondb_owner` and the pooled connection.
+
 # Round 8 Dec 2026 (late): motion + photo quality
 
 Owner's words (22:25 IST): "add animation in website to look good and attractive, improve quality of images and push to github". CSS only (no new library, no 3D); the layout and design are unchanged.

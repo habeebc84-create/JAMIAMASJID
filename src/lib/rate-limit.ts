@@ -7,7 +7,7 @@ const owner = () => (isDbConfigured() ? createDbClient({ kind: "owner" }) : null
 /**
  * Login rate limiting.
  * - With a database (DATABASE_URL): a database-backed fixed window
- *   (public.service_login_attempt), shared by every server instance.
+ *   (jamia.service_login_attempt), shared by every server instance.
  * - Without one (local/fixture mode): an in-memory window per server instance.
  * Both apply when a database is present.
  */

@@ -27,7 +27,7 @@ async function clientIp() {
   return (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "local";
 }
 
-/** Username + password sign-in, checked against the scrypt hash in auth.users. */
+/** Username + password sign-in, checked against the scrypt hash in jamia_auth.users. */
 export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
   const ip = await clientIp();
   const parsed = credentials.safeParse({ username: form.get("username"), password: form.get("password") });

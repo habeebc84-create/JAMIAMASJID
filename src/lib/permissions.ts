@@ -4,7 +4,7 @@
  * Designations (Super Admin, Imam, Treasurer, Editor) are only TEMPLATES: when an
  * account is created the Super Admin applies a template and can then tick/untick
  * individual module × action permissions. The database (db/migrations,
- * function public.has_perm) enforces exactly the same rules, so hiding a button
+ * function jamia.has_perm) enforces exactly the same rules, so hiding a button
  * here is never the only protection.
  */
 

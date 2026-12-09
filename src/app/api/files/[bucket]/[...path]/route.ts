@@ -6,7 +6,7 @@ import { readSession } from "@/lib/auth/session";
 export const dynamic = "force-dynamic";
 
 /**
- * Serves files stored in storage.objects. Access is decided by the database's
+ * Serves files stored in jamia_storage.objects. Access is decided by the database's
  * storage policies for the CURRENT caller on every request:
  *   - anyone: photos whose media_assets row is published
  *   - signed-in staff: unpublished photos (gallery → view) and receipts
@@ -26,7 +26,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ bucket:
     const session = await readSession();
     if (session) auth = { kind: "user", claims: session.claims };
     const rows = await runAs<{ mime_type: string; b64: string }>(auth,
-      `select mime_type, encode(data, 'base64') as b64 from storage.objects where bucket_id = $1 and name = $2`, [bucket, name]);
+      `select mime_type, encode(data, 'base64') as b64 from jamia_storage.objects where bucket_id = $1 and name = $2`, [bucket, name]);
     const row = rows[0];
     if (!row) return new NextResponse("Not found", { status: 404 });
     const body = Buffer.from(row.b64, "base64");
