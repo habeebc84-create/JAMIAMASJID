@@ -1,5 +1,3 @@
-begin;
-
 -- Supabase no longer automatically exposes new tables through the Data API.
 grant select on jamia.mosque_settings, jamia.prayer_schedules, jamia.prayer_overrides,
   jamia.announcements, jamia.events, jamia.educational_programmes, jamia.community_services,
@@ -88,5 +86,3 @@ end;
 $$;
 revoke execute on function jamia.mark_notifications_read() from public, jamia_anon;
 grant execute on function jamia.mark_notifications_read() to jamia_authenticated;
-
-commit;

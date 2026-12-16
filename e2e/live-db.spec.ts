@@ -34,7 +34,8 @@ test.skip(!LIVE, "set E2E_LIVE_DB=1 with a real (empty) database to run");
 test("first-run setup creates jmsuperadmin once, then switches off", async ({ page }) => {
   await page.goto("/admin/login");
   await expect(page.getByRole("link", { name: "Run first-time setup" })).toBeVisible();
-  await page.goto("/admin/setup");
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await page.getByRole("link", { name: "Run first-time setup" }).click();
   await expect(page.getByRole("heading", { name: "First-time setup" })).toBeVisible();
   await expect(page.getByLabel("Username")).toHaveValue("jmsuperadmin");
 
@@ -110,9 +111,17 @@ test("two-step verification: enrol, then required at every sign-in", async ({ pa
   await expect(page.getByText("jmsuperadmin").first()).toBeVisible();
 
   // Super Admin creates an Editor with a temporary password
-  await page.goto("/admin/users?new=1");
+  await page.goto("/admin/login");
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.getByRole("link", { name: "Add administrator" }).click();
   await page.getByLabel("Full name *").fill("Editor One");
   await page.getByLabel("Username *").fill("editor.one");
+  await page.getByLabel("Inactive", { exact: true }).check();
+  await page.getByRole("button", { name: "Create administrator" }).click();
+  await expect(page.getByText("The temporary password is too weak.")).toBeVisible();
+  await expect(page.getByLabel("Inactive", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Username *")).toHaveValue("editor.one");
+  await page.getByLabel("Active", { exact: true }).check();
   await page.getByLabel("Temporary password *").fill("Temporary-Pass-77");
   await page.getByLabel("Confirm password *").fill("Temporary-Pass-77");
   await page.getByRole("button", { name: "Create administrator" }).click();
@@ -133,6 +142,7 @@ test("new staff account must change its password, then gets only its own modules
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page).toHaveURL(/\/admin\?password_changed=1$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Editor");
+  await expect(page.getByRole("link", { name: "Add administrator" })).toHaveCount(0);
   await page.goto("/admin/gallery");
   await expect(page).toHaveURL(/\/admin\/gallery/);
   await page.goto("/admin/users");

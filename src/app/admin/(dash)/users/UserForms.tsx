@@ -87,7 +87,15 @@ export function CreateUserForm() {
     </label>
   );
   return (
-    <form action={run} className="card grid gap-4 p-5" noValidate>
+    <form action={run} className="card grid gap-4 p-5" noValidate
+      onReset={(event) => {
+        // Success redirects. On a validation error keep the identity, status and grants.
+        event.preventDefault();
+        for (const input of event.currentTarget.querySelectorAll<HTMLInputElement>('input[type="password"]')) {
+          input.value = "";
+        }
+      }}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         {field("full_name", "Full name", "text", { maxLength: 120, autoComplete: "off" })}
         {field("username", "Username", "text", { maxLength: 32, autoComplete: "off", autoCapitalize: "none", spellCheck: false })}
