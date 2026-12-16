@@ -53,7 +53,7 @@ export async function runFirstSetup(input: { token: string; fullName: string; pa
       `insert into jamia_auth.users (email, raw_app_meta_data, encrypted_password) values ($1, $2::jsonb, $3) returning id::text as id`,
       [internalEmail(SETUP_USERNAME), JSON.stringify(meta), hash]))[0].id);
     // the trigger made the profile; they chose this password themselves.
-    // Two-step verification can be switched on afterwards (Users & Roles).
+    // Two-step verification can be switched on afterwards (User Management).
     await tx.query(`update jamia.profiles set must_change_password = false where id = $1::uuid`, [id]);
     await tx.query(`insert into jamia.user_roles (user_id, role_key) values ($1::uuid, 'super_admin')`, [id]);
     await tx.query(`insert into jamia.audit_logs (actor, action, table_name, record_id, changes)
