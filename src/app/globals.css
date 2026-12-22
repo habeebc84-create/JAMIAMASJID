@@ -456,3 +456,120 @@ html:lang(ar) .page-loading-label > [lang="ar"] {
 @keyframes page-loading-spin {
   to { transform: rotate(1turn); }
 }
+
+/* Public welcome and timetable */
+.welcome {
+  --edge: right;
+  --pattern-opacity: .17;
+  overflow: hidden;
+  background: #073d34;
+  color: white;
+}
+.welcome:dir(rtl) { --edge: left; }
+html[data-theme="night"] .welcome { background: #061f20; }
+.welcome-photo {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 65%;
+  margin: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to var(--edge), transparent, black 47%);
+}
+.welcome-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #031d19d9, transparent 35%), linear-gradient(to var(--edge), #062e28cc, transparent 55%);
+}
+.welcome .welcome-credit {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 3%;
+  bottom: 12px;
+  max-width: 57%;
+  color: white;
+  font-size: .72rem;
+  text-shadow: 0 1px 4px black;
+}
+.welcome-copy { width: 48%; padding-block: clamp(3rem, 5vw, 6rem); }
+.welcome h1 {
+  color: white;
+  margin: 1rem 0 1.3rem;
+  font-size: clamp(3rem, 5.2vw, 4.8rem);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+html[lang^="te"] .welcome h1 { line-height: 1.4; font-size: clamp(2rem, 4vw, 3.5rem); }
+.welcome .btn, .welcome-gallery {
+  border-radius: 100px;
+  color: white;
+  border: 1px solid #ffffff99;
+  text-decoration: none;
+}
+.welcome .btn:first-child { color: #07352e; background: #f4d69a; border-color: transparent; }
+.welcome-gallery {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 4rem;
+  background: #062d28ca;
+  padding: .65rem 1.1rem;
+  font-size: .9rem;
+}
+.welcome :is(.btn,.welcome-gallery):hover { background: white; color: #07352e; }
+@media (max-width: 760px) {
+  .welcome-photo { width: 100%; height: 65vw; mask-image: linear-gradient(black 68%,transparent); }
+  .welcome-photo::after { background: linear-gradient(#0006,transparent 35%); }
+  .welcome .welcome-credit { top: .5rem; bottom: auto; max-width: 68%; text-align: end; }
+  .welcome-gallery { top: .75rem; inset-inline-start: 0; inset-inline-end: auto; bottom: auto; }
+  .welcome-copy { width: 100%; padding-block: 58vw 2rem; }
+  .welcome h1 { font-size: clamp(2.6rem, 10vw, 3.6rem); }
+  .welcome-copy .btn { padding-inline: .85rem; font-size: .9rem; }
+  .welcome-copy p { font-size: 1rem; }
+}
+@media screen {
+  #prayers .prayer-band {
+    width: min(1240px, 100% - 1.75rem);
+    margin: 1.5rem auto 0;
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+  }
+  #prayers .prayer-band > div { width: 100%; padding-inline: clamp(1rem,2vw,2rem); }
+  #prayers .band-label-tab { border: none; padding: .75rem; margin: 0; background: transparent; }
+  .prayer-cell dd { font-weight: 700; font-size: 1rem; }
+  .prayer-week th:first-child { position: sticky; inset-inline-start: 0; background: var(--card); }
+  .prayer-week tbody tr:first-child { background: color-mix(in srgb,var(--accent) 14%,transparent); }
+  .prayer-week td { white-space: nowrap; }
+  @media (min-width: 768px) and (max-width: 1080px) {
+    #prayers .prayer-band > div { grid-template-columns: 1fr; }
+  }
+}
+
+@media screen {
+  .site-entrance h1:not(#hero-title) {
+    font-size: clamp(2.3rem, 4.6vw, 4rem);
+    text-wrap: balance;
+  }
+  .site-entrance h1:not(#hero-title)::after {
+    content: "";
+    display: block;
+    width: 4rem;
+    height: 3px;
+    margin-top: 1.25rem;
+    background: var(--accent);
+  }
+  .site-entrance .card { border-radius: 1.25rem; }
+  .site-entrance :is(a,button,summary):focus-visible { outline-offset: 4px; }
+  .welcome a:focus-visible { outline: 3px solid white; }
+  .prayer-cell dd { white-space: nowrap; }
+  #prayers .rounded-full { flex-wrap: wrap; justify-content: center; border-radius: 1.5rem; }
+  @media (min-width: 768px) and (max-width: 1080px) {
+    .prayer-cell dl { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 761px) and (max-width: 940px) {
+    .welcome-copy .btn { padding-inline: .8rem; font-size: .88rem; }
+  }
+}

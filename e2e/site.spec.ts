@@ -306,3 +306,12 @@ test.describe("motion + images (8 Dec round)", () => {
     await page.screenshot({ path: `${SHOTS}/motion-home-desktop-1440.png` });
   });
 });
+
+test("weekly timetable rolls over at midnight in Devapatla", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-02-10T23:59:40+05:30") });
+  await page.goto("/en/prayer-times");
+  const first = page.locator(".prayer-week tbody th").first();
+  await expect(first).toContainText("10");
+  await page.clock.fastForward(31000);
+  await expect(first).toContainText("11");
+});
