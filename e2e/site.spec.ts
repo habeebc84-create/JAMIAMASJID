@@ -356,8 +356,50 @@ test("entrance automatically finishes and respects reduced motion and prayer lin
   await page.goto("/en#prayers");
   await page.reload();
   await expect(page.locator(".entry-screen")).toHaveCount(0);
-  await page.goto("/en");
-  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.goto("/en/about");
+  await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".entry-screen")).toBeVisible();
   await expect(page.locator(".entry-screen")).toHaveCount(0);
+});
+
+test("home and prayer times stay readable when script downloads fail", async ({ page }) => {
+  await page.route("**/_next/static/**/*.js*", (route) => route.abort());
+  await page.goto("/en");
+  await expect(page.locator("#hero-title")).toBeVisible();
+  await expect(page.locator(".entry-screen")).toBeHidden();
+  await page.locator('.home-dock a[href="/en/prayer-times"]').click();
+  await expect(page.locator("#prayers")).toBeVisible();
+  await expect(page.locator(".prayer-week")).toBeVisible();
+});
+
+test("the entrance leaves navigation and the prayer shortcut available", async ({ page }) => {
+  await page.goto("/en", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".entry-screen")).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.locator('.welcome a[href="#prayers"]').click();
+  await expect(page).toHaveURL(/#prayers$/);
+});
+
+test("a failed image optimizer falls back to the bundled mosque photo", async ({ page }) => {
+  await setTheme(page, "day");
+  await page.route("**/_next/image?**", (route) => route.abort());
+  await page.goto("/en");
+  const photo = page.locator(".day-only .kenburns img").first();
+  await expect(photo).toHaveAttribute("src", "/media/exterior-day.jpg");
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test("phone menu uses the full space below the header and opens Contact", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const menu = page.locator("#mobile-menu");
+  await expect(menu).toBeVisible();
+  const box = await menu.boundingBox();
+  expect(box!.height).toBeGreaterThan(750);
+  const contact = menu.getByRole("link", { name: "Contact" });
+  await expect(contact).toBeInViewport();
+  await contact.click();
+  await expect(page).toHaveURL(/\/en\/contact$/);
+  await expect(menu).toBeHidden();
 });

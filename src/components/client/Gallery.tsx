@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import Image from "./SitePhoto";
 import { blurFor } from "@/lib/data/blur";
 import { useEffect, useRef, useState } from "react";
 import type { GalleryCategory, MediaAsset } from "@/lib/data/types";

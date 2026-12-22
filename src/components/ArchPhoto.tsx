@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "./client/SitePhoto";
 import type { MediaAsset } from "@/lib/data/types";
 import { blurFor } from "@/lib/data/blur";
 import { ARCH_PATH_100, IconImage } from "./icons";

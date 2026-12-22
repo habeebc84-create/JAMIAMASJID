@@ -43,26 +43,26 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   return (
     <>
       <JsonLd />
-      <Entrance locale={locale} location={d.hero.eyebrow}
-        name={locale === "te" ? SITE.nameTe : locale === "en" ? SITE.name : SITE.nameAr}>
-        {popup && (
-          <NoticePopup key={popup.id} noticeKey={popup.id + "-" + popup.version} expiresAt={popup.expiresAt}
-            title={pick(popup.title, locale)} close={d.gallery.close}>
-            <NoticeBody notice={popup} locale={locale} />
-          </NoticePopup>
-        )}
-      </Entrance>
-      {/* ---------------- HERO ---------------- */}
+      {popup && (
+        <NoticePopup key={popup.id} noticeKey={popup.id + "-" + popup.version} expiresAt={popup.expiresAt}
+          title={pick(popup.title, locale)} close={d.gallery.close}>
+          <NoticeBody notice={popup} locale={locale} />
+        </NoticePopup>
+      )}
       <section aria-labelledby="hero-title" className="welcome pattern pattern-shimmer">
-        {["hero", "hero-night"].map((key) => (
-          <figure key={key} className={`welcome-photo ${key === "hero" ? "day-only" : "night-only"}`}>
-            <div className="kenburns absolute inset-0">
-              <PhotoFill asset={slot(data, key)} labels={photoLabels} sizes="(max-width: 760px) 100vw, 65vw" priority={key === "hero"} />
-            </div>
-            <Credit asset={slot(data, key)} className="welcome-credit" />
-          </figure>
-        ))}
-        <div className="container-x relative">
+        <div className="container-x welcome-grid">
+          <div className="welcome-frame">
+            {["hero", "hero-night"].map((key) => (
+              <figure key={key} className={`welcome-photo ${key === "hero" ? "day-only" : "night-only"}`}>
+                <div className="kenburns absolute inset-0">
+                  <PhotoFill asset={slot(data, key)} labels={photoLabels} sizes="(max-width: 900px) 94vw, (max-width: 1280px) 52vw, 640px" priority={key === "hero"} />
+                </div>
+                <Credit asset={slot(data, key)} className="welcome-credit" />
+              </figure>
+            ))}
+            <Entrance locale={locale} name={locale === "te" ? SITE.nameTe : locale === "en" ? SITE.name : SITE.nameAr} />
+            <Link prefetch={false} href={L("/gallery")} className="welcome-gallery"><IconImage size={18} />{d.gallery.title}</Link>
+          </div>
           <div className="welcome-copy">
             <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[#f4d89e]">
               <IconPin size={17} />{d.hero.eyebrow}
@@ -72,12 +72,11 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               <span className="night-only">{d.hero.titleNight}</span>
             </h1>
             <p className="max-w-[29rem] text-lg text-[#edf5ee]">{d.hero.body}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-wrap gap-3">
               <Link prefetch={false} href="#prayers" className="btn"><IconDome size={20} />{d.hero.ctaPrayer}<IconArrow size={16} /></Link>
               <Link prefetch={false} href="#visit" className="btn"><IconPin size={18} />{d.hero.ctaVisit}</Link>
             </div>
           </div>
-          <Link prefetch={false} href={L("/gallery")} className="welcome-gallery"><IconImage size={18} />{d.gallery.title}</Link>
         </div>
       </section>
 

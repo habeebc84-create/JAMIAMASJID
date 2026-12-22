@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { IconArrow } from "../icons";
 import type { Locale } from "@/lib/i18n/config";
 
@@ -9,34 +9,39 @@ const enter = {
   ur: "ویب سائٹ میں داخل ہوں", ar: "دخول الموقع",
 };
 
-export function Entrance({ locale, name, location, children }: {
-  locale: Locale; name: string; location: string; children: ReactNode;
+export function Entrance({ locale, name }: {
+  locale: Locale; name: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
 
   useLayoutEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    let skip = !!window.location.hash || window.scrollY > 0 ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      document.activeElement !== document.body || !dialog.showModal;
-    try { skip ||= sessionStorage.getItem("jm-entered") === "1"; } catch { /* Storage disabled. */ }
-    if (skip) {
+    const panel = ref.current;
+    if (!panel) return;
+    const skip = location.hash || window.scrollY > 0 || document.activeElement !== document.body ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      if (!panel.dataset.play && sessionStorage.getItem("jm-entered") === "1") panel.hidden = true;
+      if (!skip) sessionStorage.setItem("jm-entered", "1");
+    } catch { /* Keep navigation available without storage. */ }
+    if (skip || panel.hidden) {
       const frame = requestAnimationFrame(() => setEntered(true));
       return () => cancelAnimationFrame(frame);
     }
-    dialog.showModal();
-    const timer = setTimeout(() => dialog.close(), 2200);
-    return () => clearTimeout(timer);
+    panel.dataset.play = "true";
+    const finish = () => setEntered(true);
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") finish(); };
+    const timer = setTimeout(finish, 1750);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("keydown", onKey);
+    };
   }, []);
 
-  if (entered) return children;
+  if (entered) return null;
   return (
-    <dialog ref={ref} className="entry-screen" aria-labelledby="entry-name" onClose={() => {
-      try { sessionStorage.setItem("jm-entered", "1"); } catch { /* Storage disabled. */ }
-      setEntered(true);
-    }}>
+    <div ref={ref} className="entry-screen">
       <div className="entry-center">
         <svg className="entry-art" viewBox="0 0 320 180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
           <path pathLength="1" d="M13 166H307M46 166V70L41 63H65L60 70V166M46 63V46Q46 40 53 32Q60 40 60 46V63M53 32V23M260 166V70L255 63H279L274 70V166M260 63V46Q260 40 267 32Q274 40 274 46V63M267 32V23" />
@@ -44,9 +49,8 @@ export function Entrance({ locale, name, location, children }: {
           <path pathLength="1" d="M140 166V151Q140 141 160 131Q180 141 180 151V166M74 166V150Q74 143 84 138Q94 143 94 150V166M107 166V150Q107 143 117 138Q127 143 127 150V166M193 166V150Q193 143 203 138Q213 143 213 150V166M226 166V150Q226 143 236 138Q246 143 246 150V166"/>
         </svg>
         <p id="entry-name" className="font-display font-semibold">{name}</p>
-        <p className="entry-location">{location}</p>
-        <button type="button" onClick={() => ref.current?.close()}>{enter[locale]} <IconArrow size={18} /></button>
+        <button type="button" onClick={() => setEntered(true)}>{enter[locale]} <IconArrow size={18} /></button>
       </div>
-    </dialog>
+    </div>
   );
 }
