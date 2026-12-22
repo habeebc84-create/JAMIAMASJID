@@ -1,3 +1,4 @@
+import { recordFields } from "@/lib/admin/noticeFields";
 import Link from "next/link";
 import type { AdminContext } from "@/lib/admin/context";
 import { uuidSchema, type GenericModule } from "@/lib/admin/modules";
@@ -69,7 +70,7 @@ export async function GenericSection({ mod, ctx, sp }: { mod: GenericModule; ctx
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
           <div>
             {sp.version && <div className="mt-3"><Notice tone="warn">Loaded version {String(sp.version)} into the form. Save to restore it as a new version.</Notice></div>}
-            <RecordForm module={mod.id} fields={mod.fields} row={editing} cancelHref={`${mod.path}#${mod.id}`} canPublish={canPublish} />
+            <RecordForm module={mod.id} fields={await recordFields(mod)} row={editing} cancelHref={`${mod.path}#${mod.id}`} canPublish={canPublish} />
           </div>
           <div>
             {editing && <Preview row={editing} />}

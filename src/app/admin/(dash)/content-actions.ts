@@ -1,4 +1,5 @@
 "use server";
+import { recordFields } from "@/lib/admin/noticeFields";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { dbError, FIXTURE_REFUSAL, NOT_PERMITTED, requireAction, type ActionState, type AdminContext } from "@/lib/admin/context";
@@ -26,7 +27,7 @@ export async function saveRecord(_prev: ActionState, form: FormData): Promise<Ac
   const ctx = await requireAction(mod.module, id ? "edit" : "create");
   if (!ctx) return NOT_PERMITTED;
 
-  const parsed = parseForm(mod.fields, form);
+  const parsed = parseForm(await recordFields(mod), form);
   if (!parsed.ok) return { error: "Please fix the highlighted fields.", fieldErrors: parsed.errors };
   const data: Record<string, unknown> = { ...parsed.data, ...(mod.fixed ?? {}) };
 

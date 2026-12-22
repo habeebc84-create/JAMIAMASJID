@@ -1,4 +1,6 @@
 import { upcomingEvents } from "@/lib/text";
+import Image from "next/image";
+import { NoticePopup } from "@/components/client/NoticePopup";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale, localeMeta, type Locale } from "@/lib/i18n/config";
@@ -6,7 +8,7 @@ import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
 import { getSiteData } from "@/lib/data/repository";
 import { pick } from "@/lib/text";
 import { SITE } from "@/lib/site";
-import type { SiteData } from "@/lib/data/types";
+import type { Announcement, SiteData } from "@/lib/data/types";
 import { Credit, PhotoFill } from "@/components/ArchPhoto";
 import { navItems } from "@/components/nav";
 import { PrayerBand } from "@/components/PrayerBand";
@@ -30,6 +32,8 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   const locale: Locale = raw;
   const data = await getSiteData();
   const d = getDictionary(locale, data.translations[locale]);
+  const popup = data.announcements.find((a) => a.showPopup);
+  const feature = data.announcements.find((a) => a.image);
   const home = data.content.filter((row) => row.kind === "home" && row.locale === locale);
   const photoLabels = { comingSoon: d.gallery.comingSoon, awaitingPermission: d.gallery.awaitingPermission, credit: d.gallery.credit };
   const L = (p: string) => `/${locale}${p}`;
@@ -38,6 +42,12 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   return (
     <>
       <JsonLd />
+      {popup && (
+        <NoticePopup key={popup.id} noticeKey={popup.id + "-" + popup.version} expiresAt={popup.expiresAt}
+          title={pick(popup.title, locale)} close={d.gallery.close}>
+          <NoticeBody notice={popup} locale={locale} />
+        </NoticePopup>
+      )}
       {/* ---------------- HERO ---------------- */}
       <section aria-labelledby="hero-title" className="welcome pattern pattern-shimmer">
         {["hero", "hero-night"].map((key) => (
@@ -126,6 +136,17 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           <Tile icon={<IconHeartHand size={34} />} title={d.donate.title} body={d.donate.body} href={L("/donate")} cta={data.payment ? d.donate.ctaNight : `${d.donate.cta} · ${d.common.pendingVerification}`} highlight />
         </ul>
       </section>
+
+      {feature && (
+        <section id="featured" className="container-x scroll-mt-24 notice-feature card mt-10" aria-labelledby="featured-notice">
+          <div>
+            <p className="eyebrow">{d.announcements.title} · {d.announcements.priority[feature.priority]}</p>
+            <h2 id="featured-notice" className="my-3 font-display text-4xl font-semibold text-heading">{pick(feature.title, locale)}</h2>
+            <p className="whitespace-pre-line">{pick(feature.body, locale)}</p>
+          </div>
+          <NoticeImage notice={feature} />
+        </section>
+      )}
 
       {/* ---------------- ANNOUNCEMENTS / EVENTS / EDUCATION / COMMUNITY ---------------- */}
       <section className="container-x grid gap-10 py-16 md:grid-cols-2 max-sm:py-10">
@@ -224,7 +245,29 @@ function Tile({ icon, title, body, href, cta, external, highlight, ctaIcon }: { 
   );
 }
 
+function NoticeImage({ notice }: { notice: Announcement }) {
+  const m = notice.image;
+  if (!m?.src) return null;
+  return (
+    <figure>
+      <Image src={m.src} width={m.width || 900} height={m.height || 600} unoptimized
+        alt={m.alt} className="mx-auto h-auto max-h-[65svh] w-full rounded-xl object-contain" />
+      <Credit asset={m} className="mt-2" />
+    </figure>
+  );
+}
+
+function NoticeBody({ notice, locale }: { notice: Announcement; locale: Locale }) {
+  return (
+    <>
+      <NoticeImage notice={notice} />
+      <p className="mt-2 whitespace-pre-line text-ink-muted">{pick(notice.body, locale)}</p>
+    </>
+  );
+}
+
 function Announcements({ data, d, locale, htmlLang }: { data: SiteData; d: Dictionary; locale: Locale; htmlLang: string }) {
+  const featured = data.announcements.find((item) => item.image);
   if (!data.announcements.length) return <EmptyState>{d.announcements.empty}</EmptyState>;
   const fmt = new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium", timeZone: SITE.timeZone });
   return (
@@ -237,7 +280,9 @@ function Announcements({ data, d, locale, htmlLang }: { data: SiteData; d: Dicti
             {a.expiresAt && <span className="text-ink-muted">{d.announcements.expires} {fmt.format(new Date(a.expiresAt))}</span>}
           </p>
           <h3 className="m-0 mt-1 font-display text-xl text-heading">{pick(a.title, locale)}</h3>
-          <p className="m-0 mt-1 text-sm text-ink-muted">{pick(a.body, locale)}</p>
+          {a === featured ? (
+            <a className="text-sm text-accent-text underline" href="#featured">{d.gallery.open}</a>
+          ) : <NoticeBody notice={a} locale={locale} />}
         </li>
       ))}
     </ul>

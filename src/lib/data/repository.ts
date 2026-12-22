@@ -165,7 +165,9 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
         priority: (a.priority as "normal") ?? "normal",
         publishedAt: String(a.published_at),
         expiresAt: str(a.expires_at),
-        attachmentUrl: null,
+        image: mergedMedia.find((m) => m.src && m.id === a.image_id) ?? null,
+        showPopup: a.show_popup === true,
+        version: Number(a.version ?? 1),
       })),
       events: ((events.data ?? []) as Row[]).map(mapEvent),
       programmes: ((edu.data ?? []) as Row[]).map((e) => ({

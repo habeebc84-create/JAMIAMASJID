@@ -326,3 +326,14 @@ test("public shortcuts and menus keep admin access private", async ({ page }) =>
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
 });
+
+test("theme controls stay synchronized across viewport changes", async ({ page }) => {
+  await setTheme(page, "day");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  await page.getByRole("button", { name: /switch to night/i }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: /switch to day/i }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
+});

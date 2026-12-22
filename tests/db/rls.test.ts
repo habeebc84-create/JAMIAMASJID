@@ -223,6 +223,18 @@ describe("content workflow and public site", () => {
     const versions = await db.as(u(editor), `select version from jamia.content_versions where record_id = $1 order by version`, [id]);
     expect(versions.length).toBe(2);
   });
+  test("homepage popup settings follow the publication and expiry rules", async () => {
+    const [{ id }] = await db.as<{ id: string }>(u(editor),
+      `insert into jamia.announcements(title,body,image_id,show_popup,published_at)
+       values ('{"en":"Notice"}','{"en":"Details"}','exterior-day',true,now()-interval '2 hours') returning id`);
+    const read = () => db.as({ role: "anon" }, "select image_id,show_popup from jamia.announcements where id=$1", [id]);
+    expect(await read()).toEqual([]);
+    await db.as(u(editor), "update jamia.announcements set status='published' where id=$1", [id]);
+    expect(await read()).toEqual([{ image_id: "exterior-day", show_popup: true }]);
+    await db.as(u(editor), "update jamia.announcements set expires_at=now()-interval '1 hour' where id=$1", [id]);
+    expect(await read()).toEqual([]);
+  });
+
   test("Editor cannot post a religious announcement; Imam can", async () => {
     await expect(db.as(u(editor), `insert into jamia.announcements(category, title, body) values ('religious', '{"en":"x"}', '{"en":"y"}')`)).rejects.toThrow(denied);
     await db.as(u(imam), `insert into jamia.announcements(category, title, body) values ('religious', '{"en":"Jumu''ah"}', '{"en":"..."}')`);

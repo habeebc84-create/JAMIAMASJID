@@ -77,7 +77,7 @@ export function RecordForm({ module, fields, row, cancelHref, canPublish }: { mo
           case "select":
             control = (
               <select id={id} name={f.name} defaultValue={typeof v === "string" ? v : f.options?.[0]} className="field mt-1" aria-describedby={describedBy} aria-invalid={!!err(f.name)}>
-                {f.options?.map((o) => <option key={o} value={o} disabled={f.name === "status" && o === "published" && !canPublish && v !== "published"}>{o.replace(/_/g, " ")}{f.name === "status" && o === "published" && !canPublish ? " (needs Publish permission)" : ""}</option>)}
+                {f.options?.map((o) => <option key={o} value={o} disabled={f.name === "status" && o === "published" && !canPublish && v !== "published"}>{f.optionLabels?.[o] ?? o.replace(/_/g, " ")}{f.name === "status" && o === "published" && !canPublish ? " (needs Publish permission)" : ""}</option>)}
               </select>
             );
             break;

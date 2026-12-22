@@ -21,7 +21,9 @@ export type Announcement = {
   priority: "normal" | "important" | "urgent";
   publishedAt: string;
   expiresAt: string | null;
-  attachmentUrl: string | null;
+  image: MediaAsset | null;
+  showPopup: boolean;
+  version: number;
 };
 
 export type EventCategory = "friday" | "education" | "ramadan" | "eid" | "community";

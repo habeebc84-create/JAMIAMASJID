@@ -204,3 +204,13 @@ test("prayer timings page: timetable and one-day changes, Jamaat-before-Adhan bl
   await page.getByRole("region", { name: "Prayer timetables" }).getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Asr: Jamaat cannot be before Adhan" })).toBeVisible();
 });
+
+test("announcement editor can select a published image and opt into a popup", async ({ page }) => {
+  await login(page, "superadmin");
+  await page.goto("/admin/announcements?section=announcements&new=1");
+  const popup = page.locator('[name="show_popup"]');
+  await expect(popup).not.toBeChecked();
+  await page.locator('[name="image_id"]').selectOption("exterior-day");
+  await popup.check();
+  await expect(popup).toBeChecked();
+});

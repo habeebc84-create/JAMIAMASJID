@@ -10,6 +10,7 @@ export type Field = {
   required?: boolean;
   max?: number;
   options?: readonly string[];
+  optionLabels?: Record<string, string>;
   help?: string;
 };
 
@@ -42,6 +43,8 @@ export const RAMADAN_KEYS = ["sehri", "iftar"] as const;
 const ANNOUNCEMENT_FIELDS: Field[] = [
   { name: "title", label: "Title", type: "localized", required: true, max: 200 },
   { name: "body", label: "Description", type: "localized", required: true, max: 4000 },
+  { name: "image_id", label: "Homepage notice image", type: "select", max: 100, help: "Upload and publish an image in Gallery first. The image appears with the announcement and in its optional popup." },
+  { name: "show_popup", label: "Show as a homepage popup", type: "bool", help: "The newest active popup appears once per browser tab session. Editing the notice shows it again." },
   { name: "priority", label: "Priority", type: "select", options: ["normal", "important", "urgent"], required: true },
   { name: "published_at", label: "Publication date (IST)", type: "datetime", help: "Needed for the notice to appear. It appears from this time." },
   { name: "expires_at", label: "Expiry date (IST)", type: "datetime" },

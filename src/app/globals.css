@@ -618,3 +618,53 @@ html[lang^="te"] .welcome h1 { line-height: 1.4; font-size: clamp(2rem, 4vw, 3.5
   .home-dock a { font-size: .8rem; }
   .home-dock span { width: 3rem; }
 }
+
+.notice-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 2rem;
+  align-items: center;
+  padding: clamp(1.25rem, 3vw, 3rem);
+  border-block-start: 4px solid var(--gold);
+  overflow-wrap: anywhere;
+}
+.notice-popup {
+  width: min(36rem, 92vw);
+  max-height: 88svh;
+  margin: auto;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--gold);
+  border-radius: 1.25rem;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.notice-popup::backdrop { background: rgb(2 22 20 / 74%); }
+html:has(.notice-popup[open]) { overflow: hidden; }
+@media (max-width: 760px) {
+  .notice-feature { grid-template-columns: 1fr; gap: 1rem; }
+}
+html[data-theme="night"] .home-dock a:is([aria-current],:hover,:focus-visible) span {
+  background: #efd197;
+  color: #082e29;
+}
+html[data-theme="night"] .welcome-photo::after {
+  background: linear-gradient(0deg, #031719ea, transparent 38%), linear-gradient(to var(--edge), #061f20d9, transparent 55%);
+}
+
+/* Keep the daytime welcome on the same warm surface as the navigation. */
+html[data-theme="day"] .welcome {
+  background: var(--surface);
+  --pattern-opacity: .24;
+}
+html[data-theme="day"] .welcome h1 { color: var(--heading); }
+html[data-theme="day"] .welcome-copy p { color: var(--ink-muted); }
+html[data-theme="day"] .welcome-copy p:first-child { color: var(--accent-text); }
+html[data-theme="day"] .welcome .btn { color: var(--brand); border-color: var(--brand); background: var(--surface); }
+html[data-theme="day"] .welcome .btn:first-child { background: var(--brand); color: var(--on-brand); }
+html[data-theme="day"] .welcome .btn:hover { background: #f4d69a; color: var(--brand); }
+@media (min-width: 761px) {
+  html[data-theme="day"] .welcome-photo::after {
+    background: linear-gradient(to var(--edge), var(--surface) 4%, transparent 52%), linear-gradient(0deg, #031d19d9, transparent 30%);
+  }
+}
