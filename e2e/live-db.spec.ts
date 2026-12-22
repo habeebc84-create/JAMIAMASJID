@@ -39,6 +39,15 @@ test("first-run setup creates jmsuperadmin once, then switches off", async ({ pa
   await expect(page.getByRole("heading", { name: "First-time setup" })).toBeVisible();
   await expect(page.getByLabel("Username")).toHaveValue("jmsuperadmin");
 
+  await page.getByRole("button", { name: "Generate password" }).click();
+  await expect(page.locator("#pw-rules")).toHaveText("Looks good.");
+  expect(await page.evaluate(() => {
+    const password = document.querySelector<HTMLInputElement>("#password")!.value;
+    return password.length === 24 && password === document.querySelector<HTMLInputElement>("#confirm")!.value;
+  })).toBe(true);
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(page.locator("#password")).toHaveAttribute("type", "password");
+
   await page.getByLabel("Setup token").fill("wrong-token-wrong-token-wrong");
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Confirm password").fill(PASSWORD);

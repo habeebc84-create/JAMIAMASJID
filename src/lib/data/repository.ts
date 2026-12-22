@@ -1,4 +1,5 @@
 import "server-only";
+import { publicRows } from "./publicRows";
 import { cache } from "react";
 import { createDbClient } from "@/lib/db/client";
 import { isDbConfigured } from "@/lib/db/runner";
@@ -84,22 +85,7 @@ export const getSiteData = cache(async (): Promise<SiteData> => {
     return LOCAL;
   }
   try {
-    const [settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay, content, translations, committee, summaries] = await Promise.all([
-      db.from("mosque_settings").select("*").eq("id", 1).maybeSingle(),
-      db.from("prayer_schedules").select("*"),
-      db.from("prayer_overrides").select("*").in("prayer", ["fajr", "dhuhr", "asr", "maghrib", "isha", "jumuah"]),
-      db.from("announcements").select("*").order("published_at", { ascending: false }).limit(20),
-      db.from("events").select("*").order("starts_at", { ascending: true }).limit(50),
-      db.from("educational_programmes").select("*").limit(50),
-      db.from("community_services").select("*").limit(50),
-      db.from("media_assets").select("*").order("sort_order").order("created_at").order("id").limit(100),
-      db.from("donation_purposes").select("*"),
-      db.from("verified_payment_details").select("account_name,upi_id,qr_storage_path,bank_details,verified_at").maybeSingle(),
-      db.from("content_pages").select("kind,slug,locale,title,body,seo_title,seo_description").eq("status", "published").order("slug"),
-      db.from("translations").select("locale,key,value").eq("reviewed", true).order("key"),
-      db.from("committee_members").select("id,full_name,position").eq("show_publicly", true).eq("consent_to_publish", true).order("sort_order").order("id"),
-      db.rpc("public_financial_summary"),
-    ]);
+    const { settings, schedules, overrides, ann, events, edu, svc, media, purposes, pay, content, translations, committee, summaries } = await publicRows();
     const reads = { settings, schedules, overrides, announcements: ann, events, education: edu,
       services: svc, media, purposes, payment: pay, content, translations, committee, summaries };
     for (const [section, result] of Object.entries(reads)) {

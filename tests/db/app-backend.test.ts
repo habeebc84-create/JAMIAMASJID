@@ -17,6 +17,7 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+import { publicRows } from "@/lib/data/publicRows";
 import { createDb, pgliteRunner, type Db } from "./harness";
 import { setRunnerForTests } from "@/lib/db/runner";
 import { applyMigrations, loadSqlFiles } from "@/lib/db/migrate";
@@ -249,4 +250,19 @@ describe("migration runner", () => {
     const applied = await pgliteRunner(db.pg).transaction((tx) => applyMigrations(tx, files));
     expect(applied).toEqual(["seed.sql"]);
   });
+});
+
+test("public content loads in one anonymous transaction with no missing sections", async () => {
+  const runner = pgliteRunner(db.pg);
+  let transactions = 0;
+  setRunnerForTests({ transaction(fn) { transactions++; return runner.transaction(fn); } });
+  try {
+    const rows = await publicRows();
+    expect(Object.values(rows).filter((row) => row.error)).toEqual([]);
+    expect(transactions).toBe(1);
+    expect(rows.settings.data.id).toBe(1);
+    expect(rows.ann.data).toEqual((await anon().from("announcements").select("*").order("published_at", { ascending: false }).limit(20)).data);
+  } finally {
+    setRunnerForTests(runner);
+  }
 });

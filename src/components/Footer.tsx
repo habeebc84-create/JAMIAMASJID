@@ -34,14 +34,14 @@ export function Footer({ locale, d }: { locale: Locale; d: Dictionary }) {
               <h2 className="m-0 mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#f0d9a6]">{d.footer.quick}</h2>
               <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[0.95rem]">
                 {items.map((it) => (
-                  <li key={it.href}><Link href={it.href} className="text-[#f5ebd7] no-underline hover:underline">{it.label}</Link></li>
+                  <li key={it.href}><Link prefetch={false} href={it.href} className="text-[#f5ebd7] no-underline hover:underline">{it.label}</Link></li>
                 ))}
               </ul>
             </nav>
             <div className="text-[0.92rem] text-[#e6dcc5]">
               <h2 className="m-0 mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#f0d9a6]">{d.footer.siteInfo}</h2>
               <p className="m-0"><strong className="text-[#f5ebd7]">{d.footer.credits}.</strong> {d.footer.creditsBody}</p>
-              <p className="m-0 mt-2"><Link href={`/${locale}/privacy`} className="text-[#f5ebd7] underline underline-offset-4">{d.footer.privacy}</Link></p>
+              <p className="m-0 mt-2"><Link prefetch={false} href={`/${locale}/privacy`} className="text-[#f5ebd7] underline underline-offset-4">{d.footer.privacy}</Link></p>
             </div>
           </div>
         </div>
