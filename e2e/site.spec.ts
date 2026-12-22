@@ -337,3 +337,27 @@ test("theme controls stay synchronized across viewport changes", async ({ page }
   await page.getByRole("button", { name: /switch to day/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
 });
+
+test("first homepage entrance can be skipped and stays dismissed after reload", async ({ page }) => {
+  await page.goto("/en", { waitUntil: "domcontentloaded" });
+  const intro = page.locator(".entry-screen");
+  await expect(intro).toBeVisible();
+  await page.getByRole("button", { name: "Enter website" }).click();
+  await expect(intro).toHaveCount(0);
+  await page.reload();
+  await expect(intro).toHaveCount(0);
+});
+
+test("entrance automatically finishes and respects reduced motion and prayer links", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/en");
+  await expect(page.locator(".entry-screen")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/en#prayers");
+  await page.reload();
+  await expect(page.locator(".entry-screen")).toHaveCount(0);
+  await page.goto("/en");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator(".entry-screen")).toBeVisible();
+  await expect(page.locator(".entry-screen")).toHaveCount(0);
+});

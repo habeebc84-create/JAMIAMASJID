@@ -1,5 +1,6 @@
 import { upcomingEvents } from "@/lib/text";
 import Image from "next/image";
+import { Entrance } from "@/components/client/Entrance";
 import { NoticePopup } from "@/components/client/NoticePopup";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,12 +43,15 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   return (
     <>
       <JsonLd />
-      {popup && (
-        <NoticePopup key={popup.id} noticeKey={popup.id + "-" + popup.version} expiresAt={popup.expiresAt}
-          title={pick(popup.title, locale)} close={d.gallery.close}>
-          <NoticeBody notice={popup} locale={locale} />
-        </NoticePopup>
-      )}
+      <Entrance locale={locale} location={d.hero.eyebrow}
+        name={locale === "te" ? SITE.nameTe : locale === "en" ? SITE.name : SITE.nameAr}>
+        {popup && (
+          <NoticePopup key={popup.id} noticeKey={popup.id + "-" + popup.version} expiresAt={popup.expiresAt}
+            title={pick(popup.title, locale)} close={d.gallery.close}>
+            <NoticeBody notice={popup} locale={locale} />
+          </NoticePopup>
+        )}
+      </Entrance>
       {/* ---------------- HERO ---------------- */}
       <section aria-labelledby="hero-title" className="welcome pattern pattern-shimmer">
         {["hero", "hero-night"].map((key) => (

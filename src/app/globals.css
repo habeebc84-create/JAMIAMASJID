@@ -668,3 +668,39 @@ html[data-theme="day"] .welcome .btn:hover { background: #f4d69a; color: var(--b
     background: linear-gradient(to var(--edge), var(--surface) 4%, transparent 52%), linear-gradient(0deg, #031d19d9, transparent 30%);
   }
 }
+
+/* First homepage visit. Native dialog keeps the site accessible without scripts. */
+.entry-screen {
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; color: #fff8e7;
+  background: radial-gradient(ellipse at 50% 38%, #105646, #052c28 70%, #031e1c);
+}
+.entry-screen::backdrop { background: transparent; }
+.entry-screen[open] { animation: entry-exit .38s ease-in 1.8s forwards; }
+.entry-screen::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--lattice); opacity: .32;
+  mask-image: radial-gradient(ellipse, transparent 23%, black 90%);
+}
+.entry-center {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; min-height: 100%; padding: 1.5rem; text-align: center;
+}
+.entry-art { width: min(68vw, 19rem, 50vh); color: #f1ce88; }
+.entry-art path { stroke-dasharray: 1; animation: entry-trace 1.1s ease-out both; }
+.entry-art path:nth-child(2) { animation-delay: .1s; }
+.entry-art path:last-child { animation-delay: .22s; }
+#entry-name { margin: .6rem 0; font-size: clamp(2.4rem, 7vw, 5rem); line-height: 1.3; }
+.entry-location { color: #f4dba7; margin: 0; font-size: 1rem; }
+.entry-center p { animation: entry-rise .6s ease-out .1s both; }
+.entry-center button {
+  margin-top: clamp(1rem, 5vh, 3rem); border-radius: 3rem; display: flex; align-items: center;
+  gap: .8rem; padding: .85rem 1.6rem; font-weight: 700; cursor: pointer;
+  color: #07352e; background: #f4d69a;
+}
+.entry-center button:is(:hover,:focus-visible) { background: white; outline: 2px solid #f4d69a; outline-offset: 5px; }
+html:has(.entry-screen[open]) { overflow: hidden; }
+@keyframes entry-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes entry-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes entry-exit { to { opacity: 0; transform: translateY(-2%); } }
+@media print { .entry-screen { display: none !important; } }
