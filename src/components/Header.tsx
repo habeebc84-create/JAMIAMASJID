@@ -11,7 +11,7 @@ import { MobileMenu } from "./client/MobileMenu";
 
 export function Brand({ locale, size = "md" }: { locale: Locale; d?: Dictionary; size?: "md" | "sm" }) {
   return (
-    <Link prefetch={false} href={`/${locale}`} className="flex items-center gap-3 text-heading no-underline">
+    <Link href={`/${locale}`} className="flex items-center gap-3 text-heading no-underline">
       <MosqueMark size={size === "md" ? 46 : 38} className="shrink-0 text-heading night:text-accent" />
       <span className="flex flex-col leading-none">
         <span className="whitespace-nowrap font-display text-[1.7rem] font-semibold tracking-tight max-sm:text-[1.45rem]" lang="en">{SITE.name}</span>
@@ -31,7 +31,7 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
   const themeLabels = d.theme;
   const donate = (
     <Link
-      prefetch={false}
+     
       href={`/${locale}/donate`}
       className={`btn btn-sm ${donationsVerified ? "btn-primary" : "btn-pending"}`}
       aria-label={donationsVerified ? d.nav.donate : `${d.nav.donate} (${d.nav.pending})`}

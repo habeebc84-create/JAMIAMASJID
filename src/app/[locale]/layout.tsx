@@ -6,7 +6,7 @@ import { isLocale, locales, localeMeta, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { publishedContent } from "@/lib/page";
 import { getSiteData } from "@/lib/data/repository";
-import { SITE } from "@/lib/site";
+import { OG_IMAGE, SITE } from "@/lib/site";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BottomNav } from "@/components/BottomNav";
@@ -41,8 +41,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
       canonical: `/${locale}`,
       languages: Object.fromEntries(locales.map((l) => [localeMeta[l].htmlLang, `/${l}`])),
     },
-    openGraph: { type: "website", siteName: SITE.name, locale: localeMeta[locale].htmlLang.replace("-", "_"), title, description },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { type: "website", siteName: SITE.name, locale: localeMeta[locale].htmlLang.replace("-", "_"), url: `/${locale}`, title, description, images: [OG_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE] },
     formatDetection: { telephone: false },
   };
 }

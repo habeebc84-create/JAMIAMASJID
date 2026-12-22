@@ -4,7 +4,7 @@ import { pick } from "@/lib/text";
 import { EmptyState, PageShell, SectionHeading } from "@/components/Section";
 import type { ProgrammeArea } from "@/lib/data/types";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const generateMetadata = ({ params }: PageProps<"/[locale]/education">) =>
   pageMetadata(params, "/education", (d) => ({ title: d.education.title, description: d.education.intro }));
 

@@ -3,7 +3,7 @@ import { getSiteData } from "@/lib/data/repository";
 import { pick } from "@/lib/text";
 import { EmptyState, PageShell, SectionHeading } from "@/components/Section";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const generateMetadata = ({ params }: PageProps<"/[locale]/community">) =>
   pageMetadata(params, "/community", (d) => ({ title: d.community.titleNight, description: d.community.teaser }));
 

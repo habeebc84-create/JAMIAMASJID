@@ -7,7 +7,7 @@ import { PageShell } from "@/components/Section";
 import type { Metadata } from "next";
 import { isLocale } from "@/lib/i18n/config";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/events/[slug]">): Promise<Metadata> {
   const { locale, slug } = await params;

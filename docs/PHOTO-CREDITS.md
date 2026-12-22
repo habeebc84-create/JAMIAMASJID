@@ -33,3 +33,19 @@ Admin → Gallery & Media → Upload.
 A published photo placed in a slot replaces the bundled one in that slot.
 
 Do not use Google Maps hotlinks, scraped images, stock photos, AI images or crops of the mockups.
+
+## Entry landing image (owner-requested exception, 22 Dec 2026)
+
+At the owner's explicit request ("change image take from internet best image"), the
+once-per-session entry landing uses one licensed stock photograph. This is the ONLY
+stock image on the site; every other photo remains a real photo of Jamia Masjid,
+Devapatla, and the landing credits the stock photo on screen so it is never
+presented as this masjid's building.
+
+| Slot | File | Size | Photo | Credit shown | Licence |
+|---|---|---|---|---|---|
+| entry landing | landing-hero.jpg / landing-hero-mobile.jpg | 1600×1067 / 900×1400 | Sheikh Zayed Grand Mosque, Abu Dhabi, at dusk | Sheikh Zayed Grand Mosque, Abu Dhabi · Photo: Nirmal Dharshana / Pexels | Pexels licence (free to use; attribution not required, given anyway) |
+
+Source: https://www.pexels.com/photo/beautifully-illuminated-sheikh-zayed-grand-mosque-in-abu-dhabi-at-dusk-8238178/
+Photographer: Nirmal Dharshana. Downloaded 22 Dec 2026, resized/cropped for web,
+EXIF stripped. Pexels licence summary: https://www.pexels.com/license/

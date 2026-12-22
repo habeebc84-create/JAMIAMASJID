@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 
 const PATHS = ["", "/prayer-times", "/about", "/events", "/education", "/community", "/gallery", "/contact", "/donate", "/ramadan", "/privacy"];
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fixed = PATHS.flatMap((p) =>

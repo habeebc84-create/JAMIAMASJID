@@ -6,7 +6,7 @@ import { PageShell, SectionHeading } from "@/components/Section";
 import { MapEmbed } from "@/components/client/MapEmbed";
 import { IconSend } from "@/components/icons";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const generateMetadata = ({ params }: PageProps<"/[locale]/contact">) =>
   pageMetadata(params, "/contact", (d) => ({ title: d.visit.title, description: SITE.address }));
 

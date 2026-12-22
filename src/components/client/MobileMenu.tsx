@@ -61,7 +61,7 @@ export function MobileMenu({ items, labels, extras }: { items: Item[]; labels: {
             <ul className="divide-y divide-line">
               {items.map((it) => (
                 <li key={it.href}>
-                  <Link prefetch={false} onNavigate={() => setOpen(false)} href={it.href} aria-current={pathname === it.href ? "page" : undefined} className="block py-3.5 font-display text-2xl text-heading">
+                  <Link onNavigate={() => setOpen(false)} href={it.href} aria-current={pathname === it.href ? "page" : undefined} className="block py-3.5 font-display text-2xl text-heading">
                     {it.label}
                   </Link>
                 </li>

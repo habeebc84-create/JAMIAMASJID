@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 import { PageShell, SectionHeading } from "@/components/Section";
 import { Credit, PhotoFill } from "@/components/ArchPhoto";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const generateMetadata = ({ params }: PageProps<"/[locale]/about">) =>
   pageMetadata(params, "/about", (d) => ({ title: d.about.title, description: d.about.body }));
 

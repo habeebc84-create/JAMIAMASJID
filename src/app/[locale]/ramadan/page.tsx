@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/client/PrintButton";
 import { Lantern } from "@/components/icons";
 import { isValidTime, to12h } from "@/lib/prayer";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const generateMetadata = ({ params }: PageProps<"/[locale]/ramadan">) =>
   pageMetadata(params, "/ramadan", (d) => ({ title: d.ramadan.title, description: d.ramadan.teaser }));
 

@@ -16,6 +16,18 @@ function watchConsole(page: Page) {
   return errors;
 }
 
+// Most tests exercise the homepage itself, not the once-per-session entry landing.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("jm-entered", "1"));
+});
+
+async function showEntry(page: Page) {
+  // Clear the entered flag once only, so reloads in the test behave like a real visit.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("jm-test-keep") !== "1") sessionStorage.removeItem("jm-entered");
+  });
+}
+
 async function setTheme(page: Page, theme: "day" | "night") {
   await page.addInitScript((t) => localStorage.setItem("jm-theme", t), theme);
 }
@@ -339,43 +351,73 @@ test("theme controls stay synchronized across viewport changes", async ({ page }
 });
 
 test("first homepage entrance can be skipped and stays dismissed after reload", async ({ page }) => {
+  await showEntry(page);
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   const intro = page.locator(".entry-screen");
   await expect(intro).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enter website" })).toBeFocused();
   await page.getByRole("button", { name: "Enter website" }).click();
   await expect(intro).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.setItem("jm-test-keep", "1"));
   await page.reload();
   await expect(intro).toHaveCount(0);
+  // Links work immediately after entering.
+  await page.locator('.home-dock a[href="/en/prayer-times"]').click();
+  await expect(page).toHaveURL(/\/en\/prayer-times$/);
 });
 
-test("entrance automatically finishes and respects reduced motion and prayer links", async ({ page }) => {
+test("entrance auto-enters, respects reduced motion and hash deep links, and never traps inner pages", async ({ page }) => {
+  await showEntry(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en");
   await expect(page.locator(".entry-screen")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/en#prayers");
-  await page.reload();
   await expect(page.locator(".entry-screen")).toHaveCount(0);
   await page.goto("/en/about");
+  await expect(page.locator(".entry-screen")).toHaveCount(0);
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".entry-screen")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.locator(".entry-screen")).toHaveCount(0);
 });
 
+test("entrance auto-enters on its own so it can never trap a visitor", async ({ page }) => {
+  await showEntry(page);
+  await page.goto("/en", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".entry-screen")).toBeVisible();
+  await expect(page.locator(".entry-screen")).toBeHidden({ timeout: 12_000 });
+});
+
+test("link preview metadata carries the real photo on home and inner pages", async ({ page }) => {
+  for (const path of ["/en", "/en/about", "/en/gallery", "/te"]) {
+    await page.goto(path);
+    const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(og, path).toContain("/media/exterior-day.jpg");
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "website");
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    const tw = await page.locator('meta[name="twitter:image"]').getAttribute("content");
+    expect(tw, path).toContain("/media/exterior-day.jpg");
+  }
+});
+
 test("home and prayer times stay readable when script downloads fail", async ({ page }) => {
+  await showEntry(page);
   await page.route("**/_next/static/**/*.js*", (route) => route.abort());
   await page.goto("/en");
   await expect(page.locator("#hero-title")).toBeVisible();
-  await expect(page.locator(".entry-screen")).toBeHidden();
+  await expect(page.locator(".entry-screen")).toBeHidden({ timeout: 12_000 });
   await page.locator('.home-dock a[href="/en/prayer-times"]').click();
   await expect(page.locator("#prayers")).toBeVisible();
   await expect(page.locator(".prayer-week")).toBeVisible();
 });
 
-test("the entrance leaves navigation and the prayer shortcut available", async ({ page }) => {
+test("the entrance leaves navigation and the prayer shortcut available after entering", async ({ page }) => {
+  await showEntry(page);
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".entry-screen")).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Enter website" }).click();
   await page.locator('.welcome a[href="#prayers"]').click();
   await expect(page).toHaveURL(/#prayers$/);
 });

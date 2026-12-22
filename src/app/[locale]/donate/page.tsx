@@ -4,7 +4,7 @@ import { pick } from "@/lib/text";
 import { PageShell, SectionHeading } from "@/components/Section";
 import { IconShield } from "@/components/icons";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const generateMetadata = ({ params }: PageProps<"/[locale]/donate">) =>
   pageMetadata(params, "/donate", (d) => ({ title: d.donate.pageTitle, description: d.donate.body }));
 

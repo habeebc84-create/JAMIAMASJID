@@ -4,7 +4,7 @@ import { localeMeta } from "@/lib/i18n/config";
 import { getSiteData } from "@/lib/data/repository";
 import { pageMetadata, publishedContent, resolveLocale } from "@/lib/page";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 async function getPage(params: PageProps<"/[locale]/info/[slug]">["params"]) {
   const [{ slug }, { locale }, data] = await Promise.all([params, resolveLocale(params), getSiteData()]);

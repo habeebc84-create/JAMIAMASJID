@@ -3,7 +3,7 @@ import { getSiteData } from "@/lib/data/repository";
 import { PageShell, SectionHeading } from "@/components/Section";
 import { Gallery } from "@/components/client/Gallery";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 export const generateMetadata = ({ params }: PageProps<"/[locale]/gallery">) =>
   pageMetadata(params, "/gallery", (d) => ({ title: d.gallery.title, description: d.gallery.heading }));
 

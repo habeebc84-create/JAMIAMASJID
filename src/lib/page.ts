@@ -4,6 +4,7 @@ import { isLocale, locales, localeMeta, type Locale } from "@/lib/i18n/config";
 import { getSiteData } from "@/lib/data/repository";
 import type { PublishedContent } from "@/lib/data/types";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { OG_IMAGE, SITE } from "@/lib/site";
 
 export async function resolveLocale(params: Promise<{ locale: string }>) {
   const { locale } = await params;
@@ -33,6 +34,11 @@ export async function pageMetadata(params: Promise<{ locale: string }>, path: st
       canonical: `/${locale}${path}`,
       languages: Object.fromEntries(locales.map((l) => [localeMeta[l].htmlLang, `/${l}${path}`])),
     },
-    openGraph: { title, description },
+    openGraph: {
+      type: "website", siteName: SITE.name,
+      locale: localeMeta[locale].htmlLang.replace("-", "_"),
+      url: `/${locale}${path}`, title, description, images: [OG_IMAGE],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE] },
   };
 }
