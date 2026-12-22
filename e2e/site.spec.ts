@@ -88,10 +88,10 @@ test("theme toggle persists after reload", async ({ page }) => {
   await page.goto("/en");
   const before = await page.locator("html").getAttribute("data-theme");
   await page.getByRole("button", { name: /switch to (day|night)/i }).first().click();
-  const after = await page.locator("html").getAttribute("data-theme");
-  expect(after).not.toBe(before);
+  const after = before === "day" ? "night" : "day";
+  await expect(page.locator("html")).toHaveAttribute("data-theme", after);
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", after!);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", after);
 });
 
 test("RTL locales (ur, ar): dir=rtl, screenshots, no overflow", async ({ page }) => {
@@ -269,11 +269,13 @@ test.describe("motion + images (8 Dec round)", () => {
 
   test("theme switch cross-fades and still applies", async ({ page }) => {
     await page.goto("/en");
-    await page.getByRole("button", { name: /night|day/i }).first().click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", /night|day/);
-    const t = await page.evaluate(() => document.documentElement.dataset.theme);
-    await page.getByRole("button", { name: /night|day/i }).first().click();
-    await expect(page.locator("html")).not.toHaveAttribute("data-theme", t!);
+    const root = page.locator("html");
+    const initial = await root.getAttribute("data-theme");
+    const toggle = page.getByRole("button", { name: /switch to (day|night)/i }).first();
+    await toggle.click();
+    await expect(root).toHaveAttribute("data-theme", initial === "day" ? "night" : "day");
+    await toggle.click();
+    await expect(root).toHaveAttribute("data-theme", initial!);
   });
 
   for (const vp of [{ w: 1440, h: 900 }, { w: 390, h: 844 }]) {
@@ -305,4 +307,22 @@ test.describe("motion + images (8 Dec round)", () => {
     await page.waitForTimeout(5000);
     await page.screenshot({ path: `${SHOTS}/motion-home-desktop-1440.png` });
   });
+});
+
+test("weekly timetable rolls over at midnight in Devapatla", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-02-10T23:59:40+05:30") });
+  await page.goto("/en/prayer-times");
+  const first = page.locator(".prayer-week tbody th").first();
+  await expect(first).toContainText("10");
+  await page.clock.fastForward(31000);
+  await expect(first).toContainText("11");
+});
+
+test("public shortcuts and menus keep admin access private", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  const links = page.locator(".home-dock a");
+  await expect(links).toHaveText(["Home", "Prayer Times", "About", "Events", "Education", "Community", "Gallery", "Contact"]);
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
 });

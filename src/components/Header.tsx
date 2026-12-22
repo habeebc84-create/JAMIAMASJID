@@ -29,11 +29,6 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
 }) {
   const items = navItems(locale, d);
   const themeLabels = d.theme;
-  const adminSignIn = (
-    <Link href="/admin/login" lang="en" className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-heading underline underline-offset-4 xl:min-h-0 xl:text-xs">
-      Admin sign in
-    </Link>
-  );
   const donate = (
     <Link
       href={`/${locale}/donate`}
@@ -48,17 +43,7 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
   return (
     <header className="site-header">
       <div className="container-x flex h-[72px] items-center justify-between gap-4 xl:h-[84px]">
-        <div className="flex items-center gap-5">
-          <div>
-            <Brand locale={locale} d={d} />
-            <div className="mt-1 hidden text-center leading-tight xl:block">{adminSignIn}</div>
-          </div>
-          <span aria-hidden="true" className="hidden h-10 w-px bg-line-strong 2xl:block" />
-          <span className="hidden text-[0.68rem] font-semibold uppercase leading-tight tracking-[0.2em] text-ink-muted 2xl:block">
-            {SITE.locality},<br />{SITE.region}
-          </span>
-        </div>
-
+        <Brand locale={locale} d={d} />
         <nav aria-label={d.nav.main} className="hidden xl:block">
           <ul className="flex items-center gap-3 2xl:gap-5">
             {items.map((it) => (
@@ -81,10 +66,7 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
             items={[...items, { href: `/${locale}/donate`, label: d.nav.donate }]}
             labels={{ menu: d.nav.menu, close: d.nav.closeMenu, nav: d.nav.main }}
             extras={
-              <>
-                {adminSignIn}
-                <LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />
-              </>
+              <LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />
             }
           />
         </div>

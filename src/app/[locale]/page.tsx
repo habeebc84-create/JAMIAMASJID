@@ -7,15 +7,18 @@ import { getSiteData } from "@/lib/data/repository";
 import { pick } from "@/lib/text";
 import { SITE } from "@/lib/site";
 import type { SiteData } from "@/lib/data/types";
-import { ArchPhoto, Credit, PhotoFill } from "@/components/ArchPhoto";
+import { Credit, PhotoFill } from "@/components/ArchPhoto";
+import { navItems } from "@/components/nav";
 import { PrayerBand } from "@/components/PrayerBand";
 import { EmptyState, SectionHeading } from "@/components/Section";
 import { Gallery } from "@/components/client/Gallery";
 import { MapEmbed } from "@/components/client/MapEmbed";
 import { JsonLd } from "@/components/JsonLd";
 import {
-  Branch, IconArrow, IconCalendar, IconCrescentStar, IconDome, IconHeartHand, IconPeople, IconPin, IconSend, Lantern,
+  IconBook, IconClock, IconInfo, IconImage, IconArrow, IconCalendar, IconCrescentStar, IconDome, IconHeartHand, IconPeople, IconPin, IconSend,
 } from "@/components/icons";
+
+const dockIcons = [IconDome, IconClock, IconInfo, IconCalendar, IconBook, IconPeople, IconImage, IconSend];
 
 export const revalidate = 300;
 
@@ -36,49 +39,45 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
     <>
       <JsonLd />
       {/* ---------------- HERO ---------------- */}
-      <section aria-labelledby="hero-title" className="pattern pattern-fade-right pattern-shimmer relative overflow-hidden">
-        <Branch className="day-only pointer-events-none absolute -start-2 top-0 w-40 opacity-90 max-lg:w-24 rtl:-scale-x-100" />
-        <Lantern className="night-only pointer-events-none absolute start-[3%] top-0 hidden h-60 w-16 lg:block" />
-        <div className="container-x grid items-end gap-8 pb-10 pt-8 lg:grid-cols-[1fr_1.15fr] lg:gap-12 lg:pt-10 night:lg:grid-cols-[1.15fr_1.5fr_0.45fr] night:lg:gap-8">
-          {/* text */}
-          <div className="order-2 self-center text-center lg:order-1 lg:py-10 night:lg:text-start night:lg:ps-16">
-            <p className="eyebrow m-0 day-only reveal">{d.hero.eyebrow}</p>
-            <h1 id="hero-title" className="reveal reveal-delay-1 m-0 mt-3 font-display font-semibold leading-[1.02] tracking-[-0.01em] text-heading text-[clamp(2.5rem,4.5vw,4.15rem)] night:text-[clamp(2.6rem,4.6vw,4.3rem)]">
+      <section aria-labelledby="hero-title" className="welcome pattern pattern-shimmer">
+        {["hero", "hero-night"].map((key) => (
+          <figure key={key} className={`welcome-photo ${key === "hero" ? "day-only" : "night-only"}`}>
+            <div className="kenburns absolute inset-0">
+              <PhotoFill asset={slot(data, key)} labels={photoLabels} sizes="(max-width: 760px) 100vw, 65vw" priority={key === "hero"} eager />
+            </div>
+            <Credit asset={slot(data, key)} className="welcome-credit" />
+          </figure>
+        ))}
+        <div className="container-x relative">
+          <div className="welcome-copy">
+            <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[#f4d89e]">
+              <IconPin size={17} />{d.hero.eyebrow}
+            </p>
+            <h1 id="hero-title" className="font-display font-semibold">
               <span className="day-only">{d.hero.titleDay}</span>
               <span className="night-only">{d.hero.titleNight}</span>
             </h1>
-            <div className="arch-rule mx-auto mt-5 max-w-72 night:mx-0" aria-hidden="true">
-              <IconDome size={26} />
-            </div>
-            <p className="night-only m-0 mt-4 font-display text-3xl text-heading">{d.brand.location}</p>
-            <p className="reveal reveal-delay-2 mx-auto mt-5 max-w-[34rem] text-[1.05rem] text-ink-muted night:lg:hidden">{d.hero.body}</p>
-            <div className="reveal reveal-delay-3 mt-7 flex flex-wrap justify-center gap-3 night:lg:justify-start">
-              <Link href="#prayers" className="btn btn-primary"><IconDome size={19} />{d.hero.ctaPrayer}<IconArrow size={16} /></Link>
-              <Link href="#visit" className="btn btn-outline"><IconPin size={19} />{d.hero.ctaVisit}</Link>
+            <p className="max-w-[29rem] text-lg text-[#edf5ee]">{d.hero.body}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="#prayers" className="btn"><IconDome size={20} />{d.hero.ctaPrayer}<IconArrow size={16} /></Link>
+              <Link href="#visit" className="btn"><IconPin size={18} />{d.hero.ctaVisit}</Link>
             </div>
           </div>
-          {/* Account for the cover crop and parallax zoom in the requested image widths. */}
-          <div className="order-1 lg:order-2">
-            <div className="day-only">
-              <ArchPhoto asset={slot(data, "hero")} labels={photoLabels} sizes="(min-width: 1280px) 913px, (min-width: 1024px) 74vw, min(133vw, 854px)" priority kenBurns className="mx-auto aspect-[1.25] w-full max-w-[640px] max-lg:aspect-[1.35]" />
-              <Credit asset={slot(data, "hero")} className="mt-2" />
-            </div>
-            <div className="night-only">
-              <ArchPhoto asset={slot(data, "hero-night")} labels={photoLabels} sizes="(min-width: 1280px) 640px, (min-width: 1024px) 54vw, min(108vw, 821px)" eager kenBurns className="mx-auto aspect-[1.6] w-full max-w-[760px]" />
-              <Credit asset={slot(data, "hero-night")} className="mt-2" />
-            </div>
-          </div>
-          {/* night side card */}
-          <div className="night-only order-3 hidden lg:block">
-            <figure className="m-0">
-              <div className="relative aspect-[0.78] overflow-hidden rounded-[22px] border-2 border-[var(--accent)] shadow-[var(--glow)]">
-                <PhotoFill asset={slot(data, "about-entrance")} labels={photoLabels} sizes="(min-width: 1280px) 300px, 25vw" eager />
-              </div>
-              <Credit asset={slot(data, "about-entrance")} className="mt-2 text-[0.72rem] leading-snug" />
-            </figure>
-          </div>
+          <Link href={L("/gallery")} className="welcome-gallery"><IconImage size={18} />{d.gallery.title}</Link>
         </div>
       </section>
+
+      <nav className="home-dock container-x" aria-label={d.nav.menu}>
+        {navItems(locale, d).map(({ href, label, exact }, index) => {
+          const Icon = dockIcons[index] ?? IconDome;
+          return (
+            <Link key={href} href={href} aria-current={exact ? "page" : undefined}>
+              <span><Icon size={26} /></span>
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
 
       {home.map((block) => (
         <section key={block.slug} className="container-x py-6">
@@ -88,7 +87,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       ))}
 
       {/* ---------------- PRAYER TIMETABLE ---------------- */}
-      <PrayerBand locale={locale} d={d} schedules={data.schedules} overrides={data.overrides} updatedAt={data.settings.prayerTimesUpdatedAt} />
+      <PrayerBand initialTime={new Date().getTime()} locale={locale} d={{ prayer: d.prayer, nav: d.nav }} schedules={data.schedules} overrides={data.overrides} updatedAt={data.settings.prayerTimesUpdatedAt} />
 
       {/* ---------------- ABOUT ---------------- */}
       <section id="about" aria-labelledby="about-title" className="container-x scroll-mt-24 py-14 max-sm:py-10">
