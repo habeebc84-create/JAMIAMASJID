@@ -55,7 +55,7 @@ export default async function SettingsPage() {
             <h3 className="m-0 text-base font-semibold">Security checklist</h3>
             <ul className="m-0 mt-2 grid gap-1 ps-5">
               <li>There is <strong>no public registration</strong>. Admin accounts are only created here, by the Super Admin. <code>/admin/setup</code> stops working as soon as the first account exists.</li>
-              <li>Tick “Require two-step verification” for the Super Admin and Treasurer accounts (Users &amp; Roles). They enrol an authenticator app at their next sign-in.</li>
+              <li>Tick “Require two-step verification” for the Super Admin and Treasurer accounts (User Management). They enrol an authenticator app at their next sign-in.</li>
               <li>Keep <code>DATABASE_URL</code> and <code>ADMIN_SETUP_TOKEN</code> only in the Vercel server environment. Never put them in a <code>NEXT_PUBLIC_</code> variable, a file in the repository or a chat.</li>
               <li>Neon keeps a short restore history on the free plan; export the ledgers (Reports → Export) regularly as an extra copy (see docs/SETUP.md).</li>
             </ul>

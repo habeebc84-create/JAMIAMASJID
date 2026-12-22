@@ -17,6 +17,7 @@ let ipSeq = Math.floor(Math.random() * 60000);
 const nextIp = () => { ipSeq += 1; return `198.18.${(ipSeq >> 8) & 255}.${ipSeq & 255}`; };
 
 async function login(page: Page, username: string, ip = nextIp()) {
+  await page.context().clearCookies({ name: "jm-fixture-user" });
   await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
   await page.goto("/admin/login");
   await page.getByLabel("Username").fill(username);

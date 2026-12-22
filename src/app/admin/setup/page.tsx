@@ -30,7 +30,7 @@ export default async function SetupPage() {
           </p>
         ) : done ? (
           <>
-            <p className="text-ink-muted">Setup is complete — this page is switched off. New accounts are created by the Super Admin under Users &amp; Roles.</p>
+            <p className="text-ink-muted">Setup is complete — this page is switched off. New accounts are created by the Super Admin under User Management.</p>
             <Link href="/admin/login" className="btn btn-primary mt-2">Go to sign in</Link>
           </>
         ) : !setupTokenConfigured() ? (
@@ -44,7 +44,7 @@ export default async function SetupPage() {
           </>
         ) : (
           <>
-            <p className="text-sm text-ink-muted">Create the first Super Admin. You choose the password here — it is never sent anywhere else. Afterwards, switch on two-step verification for your account under Users &amp; Roles.</p>
+            <p className="text-sm text-ink-muted">Create the first Super Admin. You choose the password here — it is never sent anywhere else. Afterwards, switch on two-step verification for your account under User Management.</p>
             <SetupForm username={SETUP_USERNAME} />
           </>
         )}

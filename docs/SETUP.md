@@ -41,18 +41,24 @@ After adding or changing variables, **redeploy** (Vercel → Deployments → ⋯
 
 The page works only while the database has **no accounts at all** and the token matches (compared in constant time, 5 attempts per 15 minutes per IP). After the first account exists it switches itself off for good, even with the right token. You may then delete `ADMIN_SETUP_TOKEN`.
 
-Recommended right after: Users & Roles → your account → tick **Require two-step verification** → sign out and in → scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis…).
+Recommended right after: User Management → your account → tick **Require two-step verification** → sign out and in → scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis…).
+
+### Add another administrator
+
+Sign in at `/admin/login` as a Super Admin. Choose **Add administrator** on the dashboard or **User Management → Create administrator**. Enter a name, username and temporary password. Choose a designation, review its permissions, then check the account status before saving. Give the temporary password to the staff member privately. They must replace it at first sign-in.
+
+If the login page offers first-time setup, the connected database has no accounts. If you already created one, check that the deployment points at the intended database before starting setup again.
 
 ## 5. How sign-in works
 - Username + password. Passwords are hashed with scrypt (Node's built-in crypto, no native packages).
-- A successful sign-in creates a row in `auth.sessions`. The browser gets only a random token in an **HttpOnly, Secure, SameSite=Lax** cookie (`jm_admin_session`); the database stores just its SHA-256. Sessions expire after 12 hours. Sign-out, suspension, password reset and "sign out everywhere" delete them at once.
+- A successful sign-in creates a row in `jamia_auth.sessions`. The browser gets only a random token in an **HttpOnly, Secure, SameSite=Lax** cookie (`jm_admin_session`); the database stores just its SHA-256. Sessions expire after 12 hours. Sign-out, suspension, password reset and "sign out everywhere" delete them at once.
 - Login attempts are rate-limited per IP and per username (in the database).
 - New accounts must change their temporary password before anything else.
 - Two-step verification is TOTP (RFC 6238, 30 s, ±1 step, a code cannot be reused). Accounts marked "Require two-step verification" get only a limited (aal1) session until they enter a code. The database rules require aal2 for those accounts.
 - Every permission is checked in the server code **and** again by PostgreSQL (row-level security + guard triggers), using the signed-in user's identity set per transaction.
 
 ## 5b. Uploads (photos, receipts)
-Files are stored in the same Postgres database (table `storage.objects`) and served through `/api/files/…`, which re-checks permission on every request:
+Files are stored in the same Postgres database (table `jamia_storage.objects`) and served through `/api/files/…`, which re-checks permission on every request:
 - unpublished photos and receipts are visible only to staff with permission;
 - published gallery photos are public.
 
@@ -64,7 +70,7 @@ Limits:
 The photos already in `public/media` are part of the site and unaffected.
 
 ## 6. Other accounts
-Create them in Admin → Users & Roles. Each one gets:
+Create them in Admin → User Management. Each one gets:
 - a role template;
 - a temporary password, which must be changed at first sign-in.
 

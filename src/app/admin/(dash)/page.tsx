@@ -190,7 +190,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const showAdmin = can(ctx.id, "users", "view");
   return (
     <>
-      <PageHeader title={`Assalamu alaikum, ${ctx.id.fullName.split(" ")[0]}`} intro={`${ctx.id.designation ? DESIGNATION_LABELS[ctx.id.designation] : ""} dashboard · Jamia Masjid, Devapatla`} />
+      <PageHeader title={`Assalamu alaikum, ${ctx.id.fullName.split(" ")[0]}`} intro={`${ctx.id.designation ? DESIGNATION_LABELS[ctx.id.designation] : ""} dashboard · Jamia Masjid, Devapatla`}>
+        {can(ctx.id, "users", "create") && (
+          <Link href="/admin/users?new=1" className="btn btn-primary btn-sm">Add administrator</Link>
+        )}
+      </PageHeader>
       {sp.denied && <Notice tone="warn">You do not have permission to open {sp.denied.replace(/[^a-z/-]/g, "")}. Ask the Super Admin if you need access.</Notice>}
       {sp.password_changed && <Notice>Your password was changed.</Notice>}
       {sp.q && <SearchResults ctx={ctx} q={sp.q} />}

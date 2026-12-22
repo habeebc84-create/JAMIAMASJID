@@ -120,3 +120,19 @@ describe("database URL variables", () => {
     expect(databaseUrl({ DATABASE_URL: "  ", POSTGRES_URL: "postgres://x" })).toBe("postgres://x");
   });
 });
+
+test("a seed failure rolls back the entire first install, including the migration log", async () => {
+  const pg = await restaurantDb();
+  try {
+    const files = loadSqlFiles(root);
+    const seed = files.at(-1)!;
+    expect(seed.name).toBe("seed.sql");
+    seed.sql += "\nselect 1 / 0;";
+    await expect(pgliteRunner(pg).transaction((tx) => applyMigrations(tx, files))).rejects.toThrow(/division by zero/);
+    const { rows } = await pg.query("select nspname from pg_namespace where nspname like 'jamia%'");
+    expect(rows).toEqual([]);
+    await migrateAsOwner(pg);
+  } finally {
+    await pg.close();
+  }
+});
