@@ -26,7 +26,7 @@ export const MEDIA_REGISTER: MediaAsset[] = [
     creditSource: "Google Maps, June 2025",
     permission: "granted",
     slot: "hero",
-    focus: "38% 50%",
+    focus: "50% 28%", // keep both minaret tops inside the arch crop
   },
   {
     id: "entrance-lit",
@@ -37,7 +37,7 @@ export const MEDIA_REGISTER: MediaAsset[] = [
     credit: SUPPLIED,
     creditSource: PERMISSION_PENDING,
     permission: "granted", // owner chose to publish now (1 Dec 2026); photographer credit still to add
-    slot: "about-entrance",
+    slot: "about-entrance", focus: "50% 40%",
   },
   {
     id: "gate-night",
@@ -48,7 +48,7 @@ export const MEDIA_REGISTER: MediaAsset[] = [
     credit: SUPPLIED,
     creditSource: PERMISSION_PENDING,
     permission: "granted", // owner chose to publish now (1 Dec 2026); photographer credit still to add
-    slot: "hero-night",
+    slot: "hero-night", focus: "50% 40%",
   },
   {
     id: "doorway-carved",

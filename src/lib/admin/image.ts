@@ -1,4 +1,4 @@
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // Vercel caps function request bodies at 4.5 MB; the form compresses phone photos below this before sending
 
 /** Identify an image by its magic bytes. Returns null for anything else (SVG, HTML, executables…). */
 export function detectImageType(b: Uint8Array): { mime: string; ext: string } | null {

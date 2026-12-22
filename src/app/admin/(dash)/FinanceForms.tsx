@@ -33,7 +33,7 @@ export function DonationForm({ purposes }: { purposes: Opt[] }) {
       <F name="method" label="Method" s={s} required><select name="method" className="field mt-1" defaultValue="upi">{METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></F>
       <F name="reference" label="UPI / bank reference" s={s} hint="Required for UPI and bank transfers. Check it in the bank statement before verifying."><input name="reference" maxLength={120} className="field mt-1" /></F>
       <F name="purpose_id" label="Purpose" s={s}><select name="purpose_id" className="field mt-1" defaultValue=""><option value="">General</option>{purposes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></F>
-      <F name="receipt" label="Receipt (optional)" s={s} hint="JPG, PNG, WebP or PDF, max 5 MB. Stored privately."><input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="field mt-1" /></F>
+      <F name="receipt" label="Receipt (optional)" s={s} hint="JPG, PNG, WebP or PDF, max 4 MB. Stored privately."><input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="field mt-1" /></F>
       <fieldset className="card m-0 grid gap-3 p-4 sm:col-span-2">
         <legend className="px-1 text-sm font-semibold">Donor (private — never shown publicly)</legend>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="anonymous" defaultChecked className="h-5 w-5" /> Anonymous (do not store a name)</label>
@@ -58,7 +58,7 @@ export function ExpenseForm({ categories }: { categories: string[] }) {
       </F>
       <F name="method" label="Method" s={s} required><select name="method" className="field mt-1" defaultValue="cash">{METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></F>
       <div className="sm:col-span-2"><F name="description" label="Description" s={s} required><textarea name="description" maxLength={500} className="field mt-1" /></F></div>
-      <F name="receipt" label="Invoice / receipt" s={s} hint="JPG, PNG, WebP or PDF, max 5 MB. Stored privately."><input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="field mt-1" /></F>
+      <F name="receipt" label="Invoice / receipt" s={s} hint="JPG, PNG, WebP or PDF, max 4 MB. Stored privately."><input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="field mt-1" /></F>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button className="btn btn-primary" disabled={pending}>{pending ? "Saving…" : "Record expense"}</button><Out s={s} /></div>
     </form>
   );

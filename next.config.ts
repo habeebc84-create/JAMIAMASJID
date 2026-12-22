@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     // Bundled photos are at most 913px wide; never upscale to 3840px.
-    deviceSizes: [640, 750, 828, 1080, 1200, 1600, 1920],
+    deviceSizes: [640, 750, 828, 1080, 1200], // sources are <=913px (landing 1600): never upscale, it only blurs + slows
     imageSizes: [64, 96, 128, 256, 384],
     qualities: [75, 85, 90],
     minimumCacheTTL: 2678400, // 31 days: the photos rarely change

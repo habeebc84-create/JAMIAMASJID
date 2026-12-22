@@ -44,15 +44,18 @@ export async function uploadPhoto(_p: ActionState, form: FormData): Promise<Acti
   if (m.data.permission_status === "granted" && !can(ctx.id, "gallery", "approve")) return { error: "Only someone with Gallery → Approve can record that permission was granted.", fieldErrors: { permission_status: "Needs approval permission" } };
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a photo.", fieldErrors: { file: "Required" } };
-  if (file.size > MAX_UPLOAD_BYTES) return { error: "The photo is larger than 5 MB.", fieldErrors: { file: "Max 5 MB" } };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: "The photo is larger than 4 MB. Please choose it again so it can be shrunk, or use a smaller photo.", fieldErrors: { file: "Max 4 MB" } };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = detectImageType(bytes);
-  if (!type) return { error: "Only JPG, PNG, WebP or AVIF photos are accepted.", fieldErrors: { file: "Not a supported image" } };
+  if (!type) return { error: "Only JPG, PNG, WebP or AVIF photos are accepted. HEIC (iPhone) photos must be exported as JPG first.", fieldErrors: { file: "Not a supported image" } };
   const size = imageSize(bytes);
   if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
   const path = `${m.data.category}/${randomUUID()}.${type.ext}`;
   const up = await ctx.db.storage.from("media").upload(path, bytes, { contentType: type.mime, upsert: false });
-  if (up.error) return { error: "Upload failed. Check your Gallery → Create permission." };
+  if (up.error) {
+    console.error("[admin] photo storage upload failed:", up.error.message);
+    return { error: "Upload failed while saving the photo file. Please try again; if it keeps failing, tell the Super Admin." };
+  }
   const { error } = await ctx.db.from("media_assets").insert({
     storage_path: path, mime_type: type.mime, byte_size: file.size, width: size?.width ?? null, height: size?.height ?? null,
     alt_text: m.data.alt_text, caption: m.data.caption || null, category: m.data.category, slot: m.data.slot || null,
@@ -74,6 +77,7 @@ export async function updatePhoto(_p: ActionState, form: FormData): Promise<Acti
   const m = meta.safeParse(pick(form));
   if (!id.success) return { error: "Invalid photo." };
   if (!m.success) return issues(m.error);
+  if (m.data.permission_status === "granted" && !can(ctx.id, "gallery", "approve")) return { error: "Only someone with Gallery → Approve can record that permission was granted.", fieldErrors: { permission_status: "Needs approval permission" } };
   if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
   const { error } = await ctx.db.from("media_assets").update({
     alt_text: m.data.alt_text, caption: m.data.caption || null, category: m.data.category, slot: m.data.slot || null,
@@ -93,6 +97,11 @@ export async function setPhotoStatus(_p: ActionState, form: FormData): Promise<A
   const status = z.enum(["draft", "published"]).safeParse(form.get("status"));
   if (!id.success || !status.success) return { error: "Invalid request." };
   if (ctx.mode === "fixture") return FIXTURE_REFUSAL;
+  if (status.data === "published") {
+    const { data: row } = await ctx.db.from("media_assets").select("permission_status").eq("id", id.data).maybeSingle();
+    if (!row) return { error: "Photo not found." };
+    if (row.permission_status !== "granted") return { error: "This photo cannot go on the website yet: first record the photographer's permission as Granted (Edit details), then Publish." };
+  }
   const { error } = await ctx.db.from("media_assets").update({ status: status.data }).eq("id", id.data);
   if (error) return dbError(error.message);
   revalidatePath("/admin/gallery");

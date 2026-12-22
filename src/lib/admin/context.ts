@@ -98,6 +98,7 @@ export async function requireAction(module: Module, action: Action): Promise<Adm
 
 /** Turn database refusals into plain messages without leaking SQL. */
 export function dbError(message: string): ActionState {
+  console.error("[admin] save refused:", message);
   if (/fixture mode/i.test(message)) return FIXTURE_REFUSAL;
   if (/yourself|created by you|different person/i.test(message)) return { error: "A different person must do this step (four-eyes rule)." };
   if (/row-level security|permission denied|not authorised|not permitted|requires|reserved|Super Admin only|42501/i.test(message)) return NOT_PERMITTED;
@@ -105,5 +106,9 @@ export function dbError(message: string): ActionState {
   if (/duplicate key/i.test(message)) return { error: "An item with this name already exists." };
   if (/immutable|cannot be deleted/i.test(message)) return { error: "Financial records cannot be edited or deleted. Record a correction instead." };
   if (/check constraint/i.test(message)) return { error: "Some values are not allowed (for example, a photo needs recorded permission before publishing)." };
+  if (/foreign key/i.test(message)) return { error: "A linked item no longer exists. Refresh the page and choose again." };
+  if (/not-null|null value/i.test(message)) return { error: "A required field is empty. Please fill every field marked *." };
+  if (/value too long/i.test(message)) return { error: "One field is too long. Please shorten it and save again." };
+  if (/invalid input syntax|out of range/i.test(message)) return { error: "A number or date is not valid. Please check it and save again." };
   return { error: "Could not save. Please check the fields and try again." };
 }

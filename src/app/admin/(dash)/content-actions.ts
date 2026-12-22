@@ -18,7 +18,17 @@ function moduleOf(form: FormData) {
 }
 
 /** Create / edit a content record. Permission is checked here again (create vs edit, publish, approve). */
-export async function saveRecord(_prev: ActionState, form: FormData): Promise<ActionState> {
+export async function saveRecord(prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    return await saveRecordInner(prev, form);
+  } catch (err) {
+    if (err && typeof err === "object" && "digest" in err) throw err; // redirect() must pass through
+    console.error("[admin] saveRecord failed:", err);
+    return { error: "Could not save right now. Your text is still in the form — please try Save again in a moment." };
+  }
+}
+
+async function saveRecordInner(_prev: ActionState, form: FormData): Promise<ActionState> {
   const mod = moduleOf(form);
   if (!mod) return { error: "Unknown section." };
   const idRaw = form.get("id");
@@ -87,7 +97,16 @@ export async function saveRecord(_prev: ActionState, form: FormData): Promise<Ac
   redirect(`${mod.path}?saved=${mod.id}#${mod.id}`);
 }
 
-export async function deleteRecord(_prev: ActionState, form: FormData): Promise<ActionState> {
+export async function deleteRecord(prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    return await deleteRecordInner(prev, form);
+  } catch (err) {
+    console.error("[admin] deleteRecord failed:", err);
+    return { error: "Could not delete right now. Please try again in a moment." };
+  }
+}
+
+async function deleteRecordInner(_prev: ActionState, form: FormData): Promise<ActionState> {
   const mod = moduleOf(form);
   if (!mod) return { error: "Unknown section." };
   const ctx = await requireAction(mod.module, "delete");

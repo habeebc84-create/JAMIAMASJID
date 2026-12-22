@@ -23,7 +23,7 @@ const reason = z.string().trim().min(5, "Give a reason (at least 5 characters)")
 /** Receipt / invoice upload into the PRIVATE finance bucket. Image or PDF, 5 MB, checked by magic bytes. */
 async function uploadReceipt(ctx: AdminContext, file: FormDataEntryValue | null, kind: "donations" | "expenses"): Promise<{ path: string | null; error?: string }> {
   if (!(file instanceof File) || file.size === 0) return { path: null };
-  if (file.size > MAX_UPLOAD_BYTES) return { path: null, error: "Receipt is larger than 5 MB." };
+  if (file.size > MAX_UPLOAD_BYTES) return { path: null, error: "Receipt is larger than 4 MB. Please use a smaller file." };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const pdf = bytes.length > 4 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-";
   const img = detectImageType(bytes);
