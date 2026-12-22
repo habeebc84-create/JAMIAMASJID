@@ -29,11 +29,6 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
 }) {
   const items = navItems(locale, d);
   const themeLabels = d.theme;
-  const adminSignIn = (
-    <Link href="/admin/login" lang="en" className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-heading underline underline-offset-4 xl:min-h-0 xl:text-xs">
-      Admin sign in
-    </Link>
-  );
   const donate = (
     <Link
       href={`/${locale}/donate`}
@@ -71,10 +66,7 @@ export function Header({ locale, d, donationsVerified, publishedPagePaths }: {
             items={[...items, { href: `/${locale}/donate`, label: d.nav.donate }]}
             labels={{ menu: d.nav.menu, close: d.nav.closeMenu, nav: d.nav.main }}
             extras={
-              <>
-                {adminSignIn}
-                <LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />
-              </>
+              <LanguageSwitcher current={locale} label={d.nav.language} publishedPagePaths={publishedPagePaths} />
             }
           />
         </div>

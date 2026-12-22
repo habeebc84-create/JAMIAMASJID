@@ -573,3 +573,48 @@ html[lang^="te"] .welcome h1 { line-height: 1.4; font-size: clamp(2rem, 4vw, 3.5
     .welcome-copy .btn { padding-inline: .8rem; font-size: .88rem; }
   }
 }
+
+.home-dock {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 1rem .25rem;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+  margin-block: 1.5rem;
+  padding: 1.1rem .5rem;
+}
+.home-dock a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 600;
+  font-size: .89rem;
+  text-align: center;
+  text-decoration: none;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+  border-radius: .75rem;
+}
+.home-dock span {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--heading) 6%, var(--card));
+}
+.home-dock a:is([aria-current],:hover,:focus-visible) span {
+  background: #073d34;
+  border-color: #dfbd79;
+  color: #ffe3ac;
+  box-shadow: 0 0 0 3px #d4b47738;
+}
+@media (max-width: 940px) {
+  .home-dock { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home-dock a { font-size: .8rem; }
+  .home-dock span { width: 3rem; }
+}

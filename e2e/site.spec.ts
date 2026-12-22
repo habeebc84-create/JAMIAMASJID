@@ -317,3 +317,12 @@ test("weekly timetable rolls over at midnight in Devapatla", async ({ page }) =>
   await page.clock.fastForward(31000);
   await expect(first).toContainText("11");
 });
+
+test("public shortcuts and menus keep admin access private", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  const links = page.locator(".home-dock a");
+  await expect(links).toHaveText(["Home", "Prayer Times", "About", "Events", "Education", "Community", "Gallery", "Contact"]);
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);
+});

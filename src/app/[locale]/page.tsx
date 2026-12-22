@@ -8,14 +8,17 @@ import { pick } from "@/lib/text";
 import { SITE } from "@/lib/site";
 import type { SiteData } from "@/lib/data/types";
 import { Credit, PhotoFill } from "@/components/ArchPhoto";
+import { navItems } from "@/components/nav";
 import { PrayerBand } from "@/components/PrayerBand";
 import { EmptyState, SectionHeading } from "@/components/Section";
 import { Gallery } from "@/components/client/Gallery";
 import { MapEmbed } from "@/components/client/MapEmbed";
 import { JsonLd } from "@/components/JsonLd";
 import {
-  IconImage, IconArrow, IconCalendar, IconCrescentStar, IconDome, IconHeartHand, IconPeople, IconPin, IconSend,
+  IconBook, IconClock, IconInfo, IconImage, IconArrow, IconCalendar, IconCrescentStar, IconDome, IconHeartHand, IconPeople, IconPin, IconSend,
 } from "@/components/icons";
+
+const dockIcons = [IconDome, IconClock, IconInfo, IconCalendar, IconBook, IconPeople, IconImage, IconSend];
 
 export const revalidate = 300;
 
@@ -63,6 +66,18 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           <Link href={L("/gallery")} className="welcome-gallery"><IconImage size={18} />{d.gallery.title}</Link>
         </div>
       </section>
+
+      <nav className="home-dock container-x" aria-label={d.nav.menu}>
+        {navItems(locale, d).map(({ href, label, exact }, index) => {
+          const Icon = dockIcons[index] ?? IconDome;
+          return (
+            <Link key={href} href={href} aria-current={exact ? "page" : undefined}>
+              <span><Icon size={26} /></span>
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
 
       {home.map((block) => (
         <section key={block.slug} className="container-x py-6">
