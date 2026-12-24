@@ -452,6 +452,8 @@ html[data-theme="night"] .badge-bad { background: #4a1f1b; color: #ffd6d1; borde
 }
 html[lang^="te"] .welcome h1 { line-height: 1.4; font-size: clamp(2rem, 4vw, 3.5rem); }
 .welcome-frame {
+  /* Reserve the photo column even before the headline arrives in streamed HTML. */
+  grid-area: 1 / 2;
   position: relative; isolation: isolate; aspect-ratio: 1.52;
   border-radius: 48% 48% 1.4rem 1.4rem / 38% 38% 1.4rem 1.4rem;
   outline: 1px solid var(--gold); outline-offset: 6px;
@@ -481,6 +483,7 @@ html[lang^="te"] .welcome h1 { line-height: 1.4; font-size: clamp(2rem, 4vw, 3.5
 .welcome .btn:focus-visible { outline: 3px solid var(--accent-text); }
 @media (max-width: 900px) {
   .welcome-grid { grid-template-columns: 1fr; max-width: 38rem; gap: 1.5rem; padding-block: 1.25rem 1.75rem; }
+  .welcome-frame { grid-area: auto; }
   .welcome-copy { grid-area: auto; text-align: center; }
   .welcome-copy > * { justify-content: center; margin-inline: auto; }
   .welcome h1 { font-size: clamp(2.3rem, 10vw, 3.5rem); margin: .6rem auto .9rem; }

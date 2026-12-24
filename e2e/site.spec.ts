@@ -485,3 +485,17 @@ test("phone menu uses the full space below the header and opens Contact", async 
   await expect(page).toHaveURL(/\/en\/contact$/);
   await expect(menu).toBeHidden();
 });
+
+test("desktop photo keeps its column before the headline arrives", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en");
+  const shift = await page.locator(".welcome-frame").evaluate((frame) => {
+    const copy = frame.parentElement!.querySelector<HTMLElement>(".welcome-copy")!;
+    const finalLeft = frame.getBoundingClientRect().left;
+    copy.style.display = "none";
+    const initialLeft = frame.getBoundingClientRect().left;
+    copy.style.removeProperty("display");
+    return Math.abs(initialLeft - finalLeft);
+  });
+  expect(shift).toBeLessThan(1);
+});
