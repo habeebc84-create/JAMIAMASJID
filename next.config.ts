@@ -56,6 +56,10 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
   },
+  // Keep old shared preview URLs working after the generated OG route was retired.
+  async rewrites() {
+    return [{ source: "/:locale(en|te|ur|ar)/opengraph-image", destination: "/media/exterior-day.jpg" }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

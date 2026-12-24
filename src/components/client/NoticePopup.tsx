@@ -10,7 +10,7 @@ export function NoticePopup({ noticeKey, expiresAt, title, close, children }: {
   useEffect(() => {
     const dialog = ref.current;
     const expired = () => expiresAt && Date.parse(expiresAt) <= Date.now();
-    if (!dialog || expired()) return;
+    if (!dialog?.showModal || dialog.open || expired()) return;
     try {
       if (sessionStorage.getItem("jm-notice") === noticeKey) return;
     } catch { /* Storage is optional. */ }

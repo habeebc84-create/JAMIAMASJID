@@ -214,3 +214,28 @@ test("announcement editor can select a published image and opt into a popup", as
   await popup.check();
   await expect(popup).toBeChecked();
 });
+
+test("upload preview keeps only the newest photo and clears invalid files", async ({ page }) => {
+  await login(page, "superadmin");
+  await page.goto("/admin/gallery");
+  const input = page.locator('input[name="file"]');
+  const submit = page.getByRole("button", { name: "Upload as draft" });
+  await expect(submit).toBeDisabled();
+  await page.evaluate(() => {
+    const decode = window.createImageBitmap.bind(window);
+    window.createImageBitmap = (async (file: File) => {
+      if (file.name === "exterior-day.jpg") await new Promise((done) => setTimeout(done, 800));
+      return decode(file);
+    }) as typeof createImageBitmap;
+  });
+  await input.setInputFiles("public/media/exterior-day.jpg");
+  await input.setInputFiles("public/media/gate-night.jpg");
+  const preview = page.getByAltText("Chosen photo preview");
+  await expect(preview).toBeVisible();
+  await page.waitForTimeout(900);
+  await expect(page.getByText(/Ready: gate-night/)).toBeVisible();
+  await expect(submit).toBeEnabled();
+  await input.setInputFiles({ name: "invalid.jpg", mimeType: "image/jpeg", buffer: Buffer.from("invalid") });
+  await expect(preview).toHaveCount(0);
+  await expect(submit).toBeDisabled();
+});

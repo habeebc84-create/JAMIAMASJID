@@ -25,7 +25,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
   useEffect(() => {
     const d = dialogRef.current;
     if (!d) return;
-    if (index !== null && !d.open) d.showModal();
+    if (index !== null && !d.open && d.showModal) d.showModal();
     if (index === null && d.open) d.close();
   }, [index]);
 
@@ -89,7 +89,7 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
 
       <dialog
         ref={dialogRef}
-        aria-label={current?.caption ?? labels.open}
+        aria-label={current?.caption || current?.alt || labels.open}
         onClose={() => { setIndex(null); triggerRef.current?.focus(); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") show((index ?? 0) + (document.dir === "rtl" ? -1 : 1));
@@ -99,11 +99,13 @@ export function Gallery({ items, labels, showFilters = true }: { items: MediaAss
       >
         {current && current.src && (
           <>
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="sticky top-0 z-10 mb-3 flex items-center justify-between gap-3 bg-surface">
               <p className="m-0 font-display text-xl text-heading">{current.caption}</p>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => setIndex(null)}>{labels.close}</button>
             </div>
             <Image
+              key={current.id}
+              loading="eager"
               src={current.src}
               alt={current.alt}
               width={current.width ?? 1600}

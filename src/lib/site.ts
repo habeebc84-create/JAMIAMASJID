@@ -45,7 +45,8 @@ export const SITE = {
 
 /** Social/link preview image: the real daytime exterior photo (permission granted). */
 export const OG_IMAGE = {
-  url: "/media/exterior-day.jpg",
+  url: new URL("/media/exterior-day.jpg", SITE.url).href,
+  type: "image/jpeg",
   width: 913,
   height: 548,
   alt: "Jamia Masjid, Devapatla, Andhra Pradesh",

@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { ActionState } from "@/lib/admin/context";
 import { updatePhoto, uploadPhoto } from "./actions";
 
@@ -51,51 +51,79 @@ function Fields({ s, row, canApprove }: { s: ActionState; row?: Row; canApprove:
 async function shrinkPhoto(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) throw new Error("This photo format could not be read here (HEIC from iPhone). Please share/export it as JPG first, then upload.");
-  const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && file.size <= 3.5 * 1024 * 1024 && /image\/(jpeg|png|webp|avif)/.test(file.type)) return file;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  for (const q of [0.86, 0.78, 0.68]) {
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
-    if (blob && blob.size <= 3.5 * 1024 * 1024) return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  try {
+    const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size <= 3.5 * 1024 * 1024 && /image\/(jpeg|png|webp|avif)/.test(file.type)) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Cannot resize this photo here. Choose a smaller JPG.");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const q of [0.86, 0.78, 0.68]) {
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
+      if (blob && blob.size <= 3.5 * 1024 * 1024) return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+    }
+    throw new Error("This photo is still too large after shrinking. Please choose a smaller photo.");
+  } finally {
+    bitmap.close();
   }
-  throw new Error("This photo is still too large after shrinking. Please choose a smaller photo.");
 }
 
 export function UploadForm({ canApprove }: { canApprove: boolean }) {
-  const [s, run, pending] = useActionState<ActionState, FormData>(uploadPhoto, {});
-  const [note, setNote] = useState<string>("");
-  const [preview, setPreview] = useState<string>("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const [note, setNote] = useState("");
+  const [preview, setPreview] = useState("");
+  const [prepared, setPrepared] = useState<File | null>(null);
+  const selection = useRef(0);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const [s, run, pending] = useActionState<ActionState, FormData>(async (previous, data) => {
+    if (!prepared) return { error: "Choose a photo and wait for the preview." };
+    data.set("file", prepared);
+    const result = await uploadPhoto(previous, data);
+    if (result.ok) {
+      setPrepared(null);
+      setPreview("");
+      setNote("");
+    }
+    return result;
+  }, {});
+
+  const onPick = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const id = ++selection.current;
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    setPrepared(null);
+    setPreview("");
+    setNote(file ? "Preparing photo…" : "");
     if (!file) return;
-    setNote("Preparing photo…");
     try {
       const ready = await shrinkPhoto(file);
-      const dt = new DataTransfer();
-      dt.items.add(ready);
-      if (inputRef.current) inputRef.current.files = dt.files;
+      if (id !== selection.current || !input.isConnected) return;
       setPreview(URL.createObjectURL(ready));
-      setNote(`Ready: ${ready.name} (${(ready.size / 1024 / 1024).toFixed(1)} MB). Fill the details, then Upload.`);
+      setPrepared(ready);
+      setNote(`Ready: ${ready.name} (${(ready.size / 1024 / 1024).toFixed(1)} MB). Fill in the details and upload.`);
     } catch (err) {
-      setPreview("");
+      if (id !== selection.current) return;
       setNote(err instanceof Error ? err.message : "Could not prepare this photo.");
-      if (inputRef.current) inputRef.current.value = "";
+      input.value = "";
     }
   };
   return (
     <form action={run} className="card grid gap-4 p-5 sm:grid-cols-2" noValidate>
       <label className="text-sm font-semibold sm:col-span-2">Photo * <span className="font-normal text-ink-muted">(any phone photo — it is shrunk automatically before uploading)</span>
-        <input ref={inputRef} name="file" type="file" accept="image/*,.heic,.heif" onChange={onPick} className="field mt-1" />
+        <input disabled={pending} name="file" type="file" accept="image/*,.heic,.heif" onChange={onPick} className="field mt-1" />
         {note && <span role="status" className="mt-1 block text-sm font-normal text-ink-muted">{note}</span>}
-        {preview && /* eslint-disable-next-line @next/next/no-img-element -- local blob preview */ <img src={preview} alt="Chosen photo preview" className="mt-2 max-h-48 w-auto rounded-lg object-contain" />}
+        {preview && (
+          // eslint-disable-next-line @next/next/no-img-element -- ephemeral local blob
+          <img src={preview} alt="Chosen photo preview" className="mt-2 max-h-48 w-auto rounded-lg object-contain" />
+        )}
         {s.fieldErrors?.file && <span role="alert" className="mt-1 block text-sm font-normal text-red-700 night:text-red-300">{s.fieldErrors.file}</span>}
       </label>
       <Fields s={s} canApprove={canApprove} />
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button className="btn btn-primary" disabled={pending}>{pending ? "Uploading…" : "Upload as draft"}</button><Out s={s} /></div>
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button className="btn btn-primary" disabled={pending || !prepared}>{pending ? "Uploading…" : "Upload as draft"}</button><Out s={s} /></div>
     </form>
   );
 }

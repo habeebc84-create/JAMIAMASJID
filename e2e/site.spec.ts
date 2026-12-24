@@ -18,12 +18,15 @@ function watchConsole(page: Page) {
 
 // Most tests exercise the homepage itself, not the once-per-session entry landing.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("jm-entered", "1"));
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("jm-test-show")) sessionStorage.setItem("jm-entered", "1");
+  });
 });
 
 async function showEntry(page: Page) {
   // Clear the entered flag once only, so reloads in the test behave like a real visit.
   await page.addInitScript(() => {
+    sessionStorage.setItem("jm-test-show", "1");
     if (sessionStorage.getItem("jm-test-keep") !== "1") sessionStorage.removeItem("jm-entered");
   });
 }
@@ -271,10 +274,11 @@ test.describe("motion + images (8 Dec round)", () => {
     await page.goto("/en");
     const img = page.locator(".day-only .kenburns img").first();
     await expect(img).toHaveAttribute("src", /\/_next\/image\?url=%2Fmedia%2Fexterior-day\.jpg.*q=85/);
-    await expect(img).toHaveAttribute("srcset", /w=1920/);
+    await expect(img).toHaveAttribute("srcset", /w=1200/);
+    expect(await img.getAttribute("srcset")).not.toMatch(/w=(1920|3840)/);
     expect(await img.getAttribute("loading")).not.toBe("lazy");
     const style = (await img.getAttribute("style")) ?? "";
-    expect(style).toMatch(/object-position:\s?38% 50%/);
+    expect(style).toMatch(/object-position:\s?50% 28%/);
     const res = await page.request.get((await img.getAttribute("src"))!, { headers: { accept: "image/avif,image/webp,*/*" } });
     expect(res.headers()["content-type"]).toMatch(/image\/(avif|webp)/);
   });
@@ -386,7 +390,43 @@ test("entrance auto-enters on its own so it can never trap a visitor", async ({ 
   await showEntry(page);
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".entry-screen")).toBeVisible();
-  await expect(page.locator(".entry-screen")).toBeHidden({ timeout: 12_000 });
+  await expect(page.locator(".entry-screen")).toBeHidden({ timeout: 4000 });
+});
+
+test("after auto-entry keyboard focus moves into the homepage", async ({ page }) => {
+  await showEntry(page);
+  await page.goto("/en", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".entry-screen")).toBeVisible();
+  await expect(page.locator(".entry-screen")).toHaveCount(0, { timeout: 4000 });
+  await expect(page.locator("#main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".welcome-gallery")).toBeFocused();
+});
+
+test("gallery loads every full-size preview and restores focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/gallery");
+  const photos = page.locator(".gallery-tile button");
+  const n = await photos.count();
+  expect(n).toBeGreaterThan(0);
+  await photos.first().click();
+  const dialog = page.getByRole("dialog");
+  const sources = new Set();
+  for (let i = 0; i < n; i++) {
+    if (i) await dialog.getByRole("button", { name: "Next" }).click();
+    const img = dialog.locator("img");
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    sources.add(await img.getAttribute("src"));
+  }
+  expect(sources.size).toBe(n);
+  await page.keyboard.press("Escape");
+  await expect(photos.first()).toBeFocused();
+});
+
+test("retired preview URLs serve the real mosque image", async ({ request }) => {
+  const res = await request.get("/en/opengraph-image");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("image/jpeg");
 });
 
 test("link preview metadata carries the real photo on home and inner pages", async ({ page }) => {
@@ -406,7 +446,7 @@ test("home and prayer times stay readable when script downloads fail", async ({ 
   await page.route("**/_next/static/**/*.js*", (route) => route.abort());
   await page.goto("/en");
   await expect(page.locator("#hero-title")).toBeVisible();
-  await expect(page.locator(".entry-screen")).toBeHidden({ timeout: 12_000 });
+  await expect(page.locator(".entry-screen")).toBeHidden({ timeout: 4000 });
   await page.locator('.home-dock a[href="/en/prayer-times"]').click();
   await expect(page.locator("#prayers")).toBeVisible();
   await expect(page.locator(".prayer-week")).toBeVisible();
@@ -416,7 +456,7 @@ test("the entrance leaves navigation and the prayer shortcut available after ent
   await showEntry(page);
   await page.goto("/en", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".entry-screen")).toBeVisible();
-  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page.locator("dialog[open]")).toHaveCount(1);
   await page.getByRole("button", { name: "Enter website" }).click();
   await page.locator('.welcome a[href="#prayers"]').click();
   await expect(page).toHaveURL(/#prayers$/);

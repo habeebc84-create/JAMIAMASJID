@@ -43,7 +43,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
   return (
     <>
       <JsonLd />
-      <Entrance locale={locale} eyebrow={d.hero.eyebrow} name={locale === "te" ? SITE.nameTe : locale === "en" ? SITE.name : SITE.nameAr} />
+      {!popup && <Entrance locale={locale} eyebrow={d.hero.eyebrow} name={locale === "te" ? SITE.nameTe : locale === "en" ? SITE.name : SITE.nameAr} />}
       {popup && (
         <NoticePopup key={popup.id} noticeKey={popup.id + "-" + popup.version} expiresAt={popup.expiresAt}
           title={pick(popup.title, locale)} close={d.gallery.close}>
@@ -61,7 +61,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
                 <Credit asset={slot(data, key)} className="welcome-credit" />
               </figure>
             ))}
-            <Link href={L("/gallery")} className="welcome-gallery"><IconImage size={18} />{d.gallery.title}</Link>
+            <Link prefetch={false} href={L("/gallery")} className="welcome-gallery"><IconImage size={18} />{d.gallery.title}</Link>
           </div>
           <div className="welcome-copy">
             <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[#f4d89e]">
@@ -73,8 +73,8 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
             </h1>
             <p className="max-w-[29rem] text-lg text-[#edf5ee]">{d.hero.body}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="#prayers" className="btn"><IconDome size={20} />{d.hero.ctaPrayer}<IconArrow size={16} /></Link>
-              <Link href="#visit" className="btn"><IconPin size={18} />{d.hero.ctaVisit}</Link>
+              <Link prefetch={false} href="#prayers" className="btn"><IconDome size={20} />{d.hero.ctaPrayer}<IconArrow size={16} /></Link>
+              <Link prefetch={false} href="#visit" className="btn"><IconPin size={18} />{d.hero.ctaVisit}</Link>
             </div>
           </div>
         </div>
@@ -84,7 +84,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
         {navItems(locale, d).map(({ href, label, exact }, index) => {
           const Icon = dockIcons[index] ?? IconDome;
           return (
-            <Link key={href} href={href} aria-current={exact ? "page" : undefined}>
+            <Link prefetch={false} key={href} href={href} aria-current={exact ? "page" : undefined}>
               <span><Icon size={26} /></span>
               {label}
             </Link>
@@ -118,7 +118,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               <summary className="cursor-pointer font-semibold text-heading marker:text-accent">{d.about.history}</summary>
               <p className="m-0 mt-2 text-ink-muted">{pick(data.settings.historyText, locale) || d.about.historyPending}</p>
             </details>
-            <Link href={L("/about")} className="btn btn-outline btn-sm mt-5">{d.about.learnMore}<IconArrow size={14} /></Link>
+            <Link prefetch={false} href={L("/about")} className="btn btn-outline btn-sm mt-5">{d.about.learnMore}<IconArrow size={14} /></Link>
           </div>
           <figure className="reveal reveal-delay-2 m-0 max-lg:hidden">
             <div className="parallax relative aspect-[1.05] overflow-hidden rounded-2xl border border-card-line">
@@ -168,7 +168,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               <li key={p.id} className="card px-5 py-4"><p className="eyebrow m-0">{d.education.areas[p.area]}</p><h3 className="m-0 font-display text-xl text-heading">{pick(p.title, locale)}</h3></li>
             ))}</ul>
           ) : <EmptyState>{d.education.empty}</EmptyState>}
-          <Link href={L("/education")} className="btn btn-outline btn-sm mt-4">{d.education.title}<IconArrow size={14} /></Link>
+          <Link prefetch={false} href={L("/education")} className="btn btn-outline btn-sm mt-4">{d.education.title}<IconArrow size={14} /></Link>
         </div>
         <div id="community" className="reveal reveal-delay-1 scroll-mt-24">
           <SectionHeading eyebrow={d.community.eyebrow} title={d.community.titleNight} />
@@ -177,7 +177,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
               <li key={s.id} className="card px-5 py-4"><p className="eyebrow m-0">{d.community.areas[s.area]}</p><h3 className="m-0 font-display text-xl text-heading">{pick(s.title, locale)}</h3></li>
             ))}</ul>
           ) : <EmptyState>{d.community.empty}</EmptyState>}
-          <Link href={L("/community")} className="btn btn-outline btn-sm mt-4">{d.community.cta}<IconArrow size={14} /></Link>
+          <Link prefetch={false} href={L("/community")} className="btn btn-outline btn-sm mt-4">{d.community.cta}<IconArrow size={14} /></Link>
         </div>
       </section>
 
@@ -185,7 +185,7 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
       <section id="gallery" aria-labelledby="gallery-title" className="container-x scroll-mt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow={d.gallery.eyebrow} title={d.gallery.heading} id="gallery-title" />
-          <Link href={L("/gallery")} className="btn btn-outline btn-sm mb-6">{d.gallery.title}<IconArrow size={14} /></Link>
+          <Link prefetch={false} href={L("/gallery")} className="btn btn-outline btn-sm mb-6">{d.gallery.title}<IconArrow size={14} /></Link>
         </div>
         <Gallery items={data.media.slice(0, 4)} labels={d.gallery} showFilters={false} />
       </section>
@@ -197,11 +197,11 @@ export default async function Home({ params }: PageProps<"/[locale]">) {
           <h2 className="m-0 mt-3 font-display text-3xl font-semibold text-heading">{d.donate.title}</h2>
           <p className="text-ink-muted">{d.donate.body}</p>
           {data.payment ? (
-            <Link href={L("/donate")} className="btn btn-primary">{d.donate.ctaNight}<IconArrow size={14} /></Link>
+            <Link prefetch={false} href={L("/donate")} className="btn btn-primary">{d.donate.ctaNight}<IconArrow size={14} /></Link>
           ) : (
             <>
               <p className="m-0 rounded-lg border border-dashed border-line-strong px-4 py-3 text-sm text-ink"><strong>{d.donate.pendingTitle}.</strong> {d.donate.pending}</p>
-              <Link href={L("/donate")} className="btn btn-pending mt-4">{d.donate.cta} · {d.common.pendingVerification}</Link>
+              <Link prefetch={false} href={L("/donate")} className="btn btn-pending mt-4">{d.donate.cta} · {d.common.pendingVerification}</Link>
             </>
           )}
         </div>
@@ -294,14 +294,14 @@ function Announcements({ data, d, locale, htmlLang }: { data: SiteData; d: Dicti
 
 function EventsPreview({ data, d, locale, htmlLang }: { data: SiteData; d: Dictionary; locale: Locale; htmlLang: string }) {
   const upcoming = upcomingEvents(data.events);
-  if (!upcoming.length) return (<><EmptyState>{d.events.empty}</EmptyState><Link href={`/${locale}/events`} className="btn btn-outline btn-sm mt-4">{d.events.view}<IconArrow size={14} /></Link></>);
+  if (!upcoming.length) return (<><EmptyState>{d.events.empty}</EmptyState><Link prefetch={false} href={`/${locale}/events`} className="btn btn-outline btn-sm mt-4">{d.events.view}<IconArrow size={14} /></Link></>);
   const fmt = new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium", timeStyle: "short", timeZone: SITE.timeZone });
   return (
     <ul className="space-y-3">
       {upcoming.slice(0, 3).map((e) => (
         <li key={e.id} className="card px-5 py-4">
           <p className="eyebrow m-0">{d.events.category[e.category]}</p>
-          <h3 className="m-0 font-display text-xl"><Link href={`/${locale}/events/${e.slug}`} className="text-heading">{pick(e.title, locale)}</Link></h3>
+          <h3 className="m-0 font-display text-xl"><Link prefetch={false} href={`/${locale}/events/${e.slug}`} className="text-heading">{pick(e.title, locale)}</Link></h3>
           <p className="m-0 text-sm text-ink-muted"><time dateTime={e.startsAt}>{fmt.format(new Date(e.startsAt))}</time></p>
         </li>
       ))}

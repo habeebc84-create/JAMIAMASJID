@@ -609,20 +609,14 @@ html[data-theme="night"] .home-dock a:is([aria-current],:hover,:focus-visible) s
   color: #082e29;
 }
 
-/* Entry landing v2: cinematic full-bleed dusk photograph (licensed Pexels
-   image, credited on screen) under a gold arch outline, floating gold dust,
-   light sweep and staggered rise. Shown once per session; the pre-paint
-   script in Entrance.tsx bypasses returning/deep-link/reduced-motion
-   visitors, and dismissal removes the node so it never blocks clicks.
-   Motion is transform/opacity only. */
+/* The landing is closed unless the browser successfully starts it. */
 .entry-screen {
-  position: fixed; inset: 0; z-index: 70; overflow: hidden;
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none;
+  max-height: none; padding: 0; margin: 0; border: 0; overflow: hidden;
   color: #fff8e7; background: #03211c;
-  animation: entry-safety .5s ease-out 8s forwards;
 }
-html[data-jm-entered="1"] .entry-screen { display: none; }
-html:has(.entry-screen):not([data-jm-entered="1"]) body { overflow: hidden; }
-.entry-leaving { animation: entry-exit .46s cubic-bezier(.5, 0, .75, 0) both; pointer-events: none; }
+.entry-screen::backdrop { background: transparent; }
+html:has(.entry-screen[open]) { overflow: hidden; }
 
 /* Photograph: parallax wrapper (pointer) around a slow Ken Burns zoom. */
 .entry-bg {
@@ -730,12 +724,12 @@ html[data-theme="night"] .entry-shade {
   padding: clamp(1.25rem, 4dvh, 2.5rem) 1.5rem clamp(4.4rem, 11dvh, 6.5rem);
   text-align: center;
 }
-.entry-center > * { animation: entry-rise .75s cubic-bezier(.16, 1, .3, 1) both; }
+.entry-center > * { animation: entry-rise .38s cubic-bezier(.16, 1, .3, 1) both; }
 .entry-center > :nth-child(1) { animation-delay: .35s; }
 .entry-center > :nth-child(2) { animation-delay: .5s; }
-.entry-center > :nth-child(3) { animation-delay: .64s; }
+.entry-center > :nth-child(3) { animation-delay: .24s; }
 .entry-center > :nth-child(4) { animation-delay: .8s; }
-.entry-center > :nth-child(5) { animation-delay: .95s; }
+.entry-center > :nth-child(5) { animation-delay: .05s; }
 
 .entry-medallion {
   position: relative; z-index: 2; flex: none;
@@ -766,7 +760,7 @@ html[data-theme="night"] .entry-shade {
   background-size: 220% 100%; background-position: 115% 0;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 4px 26px rgb(0 0 0 / 62%));
-  animation: entry-rise .75s cubic-bezier(.16, 1, .3, 1) .64s both, entry-title-shine 3.2s ease-in-out 1.5s both;
+  animation: entry-rise .38s cubic-bezier(.16, 1, .3, 1) .24s both, entry-title-shine 3.2s ease-in-out 1.5s both;
 }
 .entry-rule {
   display: flex; align-items: center; gap: .7rem;
@@ -794,7 +788,7 @@ html[data-theme="night"] .entry-shade {
     0 16px 38px -10px rgb(0 0 0 / 60%),
     0 0 34px -8px rgb(244 214 154 / 60%);
   transition: transform .18s ease-out, box-shadow .18s ease-out;
-  animation: entry-rise .75s cubic-bezier(.16, 1, .3, 1) .95s both, entry-button-glow 2.8s ease-in-out 1.9s infinite alternate;
+  animation: entry-rise .38s cubic-bezier(.16, 1, .3, 1) .05s both, entry-button-glow 2.8s ease-in-out 1.9s infinite alternate;
 }
 .entry-center button::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -816,7 +810,7 @@ html[data-theme="night"] .entry-shade {
   margin: 0; padding-inline: 1.5rem; text-align: center;
   font-size: .76rem; font-style: italic; color: rgb(255 248 231 / 86%);
   text-shadow: 0 1px 8px rgb(0 0 0 / 75%);
-  animation: entry-fade 1.4s ease-out .9s both;
+  animation: entry-fade .5s ease-out .15s both;
 }
 @keyframes entry-zoom { from { transform: scale(1.14); } to { transform: scale(1.02); } }
 @keyframes entry-rise { from { opacity: 0; transform: translateY(20px); } }
@@ -845,8 +839,6 @@ html[data-theme="night"] .entry-shade {
   0%, 55% { transform: translateX(-120%); }
   85%, 100% { transform: translateX(120%); }
 }
-@keyframes entry-exit { to { opacity: 0; transform: scale(1.035); visibility: hidden; } }
-@keyframes entry-safety { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 @media (max-width: 560px) {
   .entry-eyebrow { font-size: .66rem; letter-spacing: .22em; gap: .65rem; white-space: nowrap; }
   .entry-eyebrow::before, .entry-eyebrow::after { width: 1.1rem; }
@@ -870,3 +862,12 @@ html[data-theme="night"] .entry-shade {
   .site-header:has(#mobile-menu) { z-index: 50; }
   #mobile-menu { overscroll-behavior: contain; padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
 }
+
+@media (max-height: 520px) {
+  .entry-center { justify-content: center; padding: 1rem 1rem 2rem; }
+  .entry-medallion, .entry-rule { display: none; }
+  .entry-eyebrow { margin: 0; }
+  #entry-name { font-size: clamp(2rem, 10vh, 3.25rem); }
+  .entry-center button { margin-top: .6rem; }
+}
+.entry-eyebrow span { white-space: normal; }
